@@ -1,0 +1,140 @@
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5167/api/v1'
+
+function authHeaders() {
+  const token = localStorage.getItem('tradepilot_access_token')
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+async function apiFetch(path:string, init:RequestInit={}) {
+  const headers = new Headers(init.headers)
+  const authorization = authHeaders().Authorization
+  if (authorization) headers.set('Authorization', authorization)
+  return fetch(`${API_BASE_URL}${path}`, { ...init, headers })
+}
+
+export type AuthResponse = {
+  accessToken:string
+  accessTokenExpiresAtUtc:string
+  refreshToken:string
+  refreshTokenExpiresAtUtc:string
+  user:{ id:string; email:string; displayName:string|null; roles:string[] }
+}
+
+export async function login(email:string, password:string) {
+  const response = await apiFetch('/auth/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ email, password }) })
+  if (!response.ok) throw new Error((await response.json()).message ?? 'Login failed')
+  const result = await response.json() as AuthResponse
+  localStorage.setItem('tradepilot_access_token', result.accessToken)
+  localStorage.setItem('tradepilot_refresh_token', result.refreshToken)
+  localStorage.setItem('tradepilot_user', JSON.stringify(result.user))
+  return result
+}
+
+export async function register(email:string, password:string, displayName:string) {
+  const response = await apiFetch('/auth/register', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ email, password, displayName }) })
+  if (!response.ok) throw new Error((await response.json()).message ?? 'Registration failed')
+  const result = await response.json() as AuthResponse
+  localStorage.setItem('tradepilot_access_token', result.accessToken)
+  localStorage.setItem('tradepilot_refresh_token', result.refreshToken)
+  localStorage.setItem('tradepilot_user', JSON.stringify(result.user))
+  return result
+}
+
+export function logout() {
+  localStorage.removeItem('tradepilot_access_token')
+  localStorage.removeItem('tradepilot_refresh_token')
+  localStorage.removeItem('tradepilot_user')
+}
+
+export function getStoredUser() {
+  const value = localStorage.getItem('tradepilot_user')
+  if (!value) return null
+  try { return JSON.parse(value) as AuthResponse['user'] } catch { return null }
+}
+
+export async function getApiStatus() {
+  const response = await fetch(`${API_BASE_URL}/system/status`)
+  if (!response.ok) throw new Error('Backend is unavailable')
+  return response.json() as Promise<{
+    application: string
+    status: string
+    marketData: { providerName: string; dataMode: string; isAvailable: boolean }
+    timestampUtc: string
+  }>
+}
+
+export type MarketIndex = { name:string; exchange:string; currency:string; value:number; percentageChange:number; marketStatus:string; dataSource:string; dataMode:string; dataTimestampUtc:string }
+export type Instrument = { id:string; symbol:string; name:string; exchangeCode:string; instrumentType:string; sector:string|null }
+export type RiskResult = { maximumMonetaryRisk:number; riskPerShare:number; positionQuantity:number; positionValue:number; potentialGrossProfit:number; potentialGrossLoss:number; riskRewardRatio:number; estimatedTransactionCosts:number; estimatedNetProfit:number; estimatedNetLoss:number; accountCurrency:string; direction:string }
+export type IndicatorResult = { name:string; value:number|null; secondaryValue:number|null; timeframe:string; interpretation:string; calculationTimestampUtc:string; sourceTimestampUtc:string|null }
+export type TechnicalAnalysisResult = { symbol:string; exchange:string; timeframe:string; dataSource:string; dataMode:string; calculationTimestampUtc:string; indicators:IndicatorResult[] }
+export type JournalEntry = { id:string; symbol:string; exchangeCode:string; direction:string; entryPrice:number; exitPrice:number|null; quantity:number; stopLoss:number|null; targetPrice:number|null; realizedPnl:number|null; fees:number|null; status:string; setup:string|null; notes:string|null; tradeDateUtc:string; createdAtUtc:string; updatedAtUtc:string|null }
+export type PortfolioTransaction = { id:string; symbol:string; exchangeCode:string; transactionType:string; quantity:number; price:number; fees:number; transactionDateUtc:string; notes:string|null; createdAtUtc:string }
+export type PortfolioHolding = { symbol:string; exchangeCode:string; quantity:number; averageCost:number; investedValue:number; realizedPnl:number; fees:number }
+
+export async function getMarketOverview(market='IN') {
+  const response = await fetch(`${API_BASE_URL}/market/overview?market=${encodeURIComponent(market)}`)
+  if (!response.ok) throw new Error('Market overview is unavailable')
+  return response.json() as Promise<MarketIndex[]>
+}
+
+export async function searchInstruments(query='', exchange='') {
+  const params = new URLSearchParams()
+  if (query) params.set('query', query)
+  if (exchange) params.set('exchange', exchange)
+  const response = await fetch(`${API_BASE_URL}/instruments/search?${params}`)
+  if (!response.ok) throw new Error('Instrument search is unavailable')
+  return response.json() as Promise<Instrument[]>
+}
+
+export async function calculateRisk(payload:unknown) {
+  const response=await fetch(`${API_BASE_URL}/risk/calculate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  if(!response.ok) throw new Error((await response.json()).error ?? 'Risk calculation failed')
+  return response.json() as Promise<RiskResult>
+}
+
+export async function calculateTechnicalAnalysis(symbol:string, payload:unknown) {
+  const response=await fetch(`${API_BASE_URL}/instruments/${encodeURIComponent(symbol)}/indicators`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  if(!response.ok) throw new Error((await response.json()).error ?? 'Technical analysis failed')
+  return response.json() as Promise<TechnicalAnalysisResult>
+}
+
+export async function getJournalEntries() {
+  const response = await apiFetch('/journal')
+  if (!response.ok) throw new Error(response.status === 401 ? 'Sign in to use the trading journal' : 'Trading journal is unavailable')
+  return response.json() as Promise<JournalEntry[]>
+}
+
+export async function createJournalEntry(payload:unknown) {
+  const response = await apiFetch('/journal', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) })
+  if (!response.ok) throw new Error((await response.json()).error ?? 'Could not save trade')
+  return response.json() as Promise<JournalEntry>
+}
+
+export async function deleteJournalEntry(id:string) {
+  const response = await apiFetch(`/journal/${id}`, { method:'DELETE' })
+  if (!response.ok) throw new Error('Could not delete trade')
+}
+
+export async function getPortfolioHoldings() {
+  const response = await apiFetch('/portfolio/holdings')
+  if (!response.ok) throw new Error(response.status === 401 ? 'Sign in to view your portfolio' : 'Portfolio is unavailable')
+  return response.json() as Promise<PortfolioHolding[]>
+}
+
+export async function getPortfolioTransactions() {
+  const response = await apiFetch('/portfolio/transactions')
+  if (!response.ok) throw new Error(response.status === 401 ? 'Sign in to view transactions' : 'Portfolio transactions are unavailable')
+  return response.json() as Promise<PortfolioTransaction[]>
+}
+
+export async function createPortfolioTransaction(payload:unknown) {
+  const response = await apiFetch('/portfolio/transactions', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) })
+  if (!response.ok) throw new Error((await response.json()).error ?? 'Could not save transaction')
+  return response.json() as Promise<PortfolioTransaction>
+}
+
+export async function deletePortfolioTransaction(id:string) {
+  const response = await apiFetch(`/portfolio/transactions/${id}`, { method:'DELETE' })
+  if (!response.ok) throw new Error('Could not delete transaction')
+}

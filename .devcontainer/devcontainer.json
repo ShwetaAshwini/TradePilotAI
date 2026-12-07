@@ -1,0 +1,23 @@
+{
+  "name": "TradePilot AI",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/TradePilotAI",
+  "forwardPorts": [5167, 5173, 1433],
+  "portsAttributes": {
+    "5167": { "label": "TradePilot API", "onAutoForward": "notify" },
+    "5173": { "label": "TradePilot Frontend", "onAutoForward": "openBrowser" },
+    "1433": { "label": "SQL Server", "onAutoForward": "silent" }
+  },
+  "postCreateCommand": "dotnet tool restore --tool-manifest backend/dotnet-tools.json && dotnet restore backend/TradePilotAI.slnx && dotnet ef database update --project backend/TradePilot.Infrastructure/TradePilot.Infrastructure.csproj --startup-project backend/TradePilot.API/TradePilot.API.csproj && cd frontend && npm install",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csdevkit",
+        "ms-dotnettools.csharp",
+        "dbaeumer.vscode-eslint",
+        "bradlc.vscode-tailwindcss"
+      ]
+    }
+  }
+}

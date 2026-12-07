@@ -1,0 +1,13 @@
+{
+  "name": "tradepilot-ai",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c blue,green \"dotnet run --project backend/TradePilot.API/TradePilot.API.csproj --launch-profile http\" \"npm --prefix frontend run dev -- --host 127.0.0.1\"",
+    "start": "npm run dev",
+    "build": "dotnet build backend/TradePilotAI.slnx && npm --prefix frontend run build",
+    "test": "dotnet test backend/TradePilotAI.slnx --no-build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

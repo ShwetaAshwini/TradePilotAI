@@ -1,0 +1,26 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-TradePilot_Dev123!}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - tradepilot_sql:/var/opt/mssql
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: TradePilot.API/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=TradePilotAI;User Id=sa;Password=${MSSQL_SA_PASSWORD:-TradePilot_Dev123!};TrustServerCertificate=True"
+    depends_on:
+      - sqlserver
+    ports:
+      - "8080:8080"
+
+volumes:
+  tradepilot_sql:

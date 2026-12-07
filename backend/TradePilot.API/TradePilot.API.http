@@ -1,0 +1,14 @@
+@TradePilot.API_HostAddress = http://localhost:5167
+
+GET {{TradePilot.API_HostAddress}}/api/v1/system/status
+Accept: application/json
+
+###
+
+GET {{TradePilot.API_HostAddress}}/api/v1/market/overview?market=IN
+Accept: application/json
+
+###
+
+GET {{TradePilot.API_HostAddress}}/api/v1/instruments/search?query=RELIANCE&exchange=NSE
+Accept: application/json

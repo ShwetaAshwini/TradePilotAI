@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/TradePilot.IntegrationTests/TradePilot.IntegrationTests.csproj" />
+    <Project Path="tests/TradePilot.UnitTests/TradePilot.UnitTests.csproj" />
+  </Folder>
+  <Project Path="TradePilot.API/TradePilot.API.csproj" />
+  <Project Path="TradePilot.Application/TradePilot.Application.csproj" />
+  <Project Path="TradePilot.Domain/TradePilot.Domain.csproj" />
+  <Project Path="TradePilot.Infrastructure/TradePilot.Infrastructure.csproj" />
+</Solution>
