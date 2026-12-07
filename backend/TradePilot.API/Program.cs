@@ -30,9 +30,27 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Server=localhost;Database=TradePilotAI;Trusted_Connection=True;TrustServerCertificate=True";
+    ?? builder.Configuration["DATABASE_URL"];
 builder.Services.AddDbContext<TradePilotDbContext>(options =>
-    options.UseSqlServer(connectionString));
+{
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        if (builder.Environment.IsDevelopment())
+            options.UseSqlServer("Server=localhost;Database=TradePilotAI;Trusted_Connection=True;TrustServerCertificate=True");
+        else
+            options.UseInMemoryDatabase("TradePilotAI");
+    }
+    else if (connectionString.Contains("Host=", StringComparison.OrdinalIgnoreCase) ||
+        connectionString.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
+        connectionString.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+    {
+        options.UseNpgsql(connectionString);
+    }
+    else
+    {
+        options.UseSqlServer(connectionString);
+    }
+});
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
 {
@@ -49,7 +67,12 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
 var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
 if (string.IsNullOrWhiteSpace(jwt.Secret))
-    jwt.Secret = "Development-only-secret-key-change-before-production-32chars";
+{
+    if (builder.Environment.IsDevelopment())
+        jwt.Secret = "Development-only-secret-key-change-before-production-32chars";
+    else
+        throw new InvalidOperationException("Jwt:Secret must be configured in production.");
+}
 
 builder.Services.AddSingleton(_ => Microsoft.Extensions.Options.Options.Create(jwt));
 builder.Services.AddAuthentication(options =>
@@ -81,6 +104,7 @@ builder.Services.AddSingleton<IDataProviderStatus, MockMarketDataProviderStatus>
 builder.Services.AddSingleton<IMockMarketDataService, MockMarketDataService>();
 builder.Services.AddScoped<IRiskCalculationService, RiskCalculationService>();
 builder.Services.AddScoped<ITechnicalIndicatorService, TechnicalIndicatorService>();
+builder.Services.AddSingleton<IProductService, MockProductService>();
 builder.Services.AddScoped<IPasswordResetNotifier, PasswordResetNotifier>();
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? ["http://localhost:5173"];
@@ -100,6 +124,12 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHealthChecks("/health");
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<TradePilotDbContext>();
+    db.Database.EnsureCreated();
+}
 
 app.Run();
 

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.Testing;
+using System.Net.Http.Json;
 
 namespace TradePilot.IntegrationTests;
 
@@ -45,5 +46,22 @@ public sealed class SystemStatusTests : IClassFixture<WebApplicationFactory<Prog
 
         Assert.Equal(System.Net.HttpStatusCode.Unauthorized, journal.StatusCode);
         Assert.Equal(System.Net.HttpStatusCode.Unauthorized, portfolio.StatusCode);
+    }
+
+    [Fact]
+    public async Task ProductEndpoints_ReturnStructuredMockData()
+    {
+        using var client = _factory.CreateClient();
+
+        var scan = await client.PostAsJsonAsync("/api/v1/scanner", new { market = "IN", trend = "ALL", minimumChangePercent = 0 });
+        var ai = await client.PostAsJsonAsync("/api/v1/ai/brief", new { message = "Review this setup", symbol = "RELIANCE" });
+        var news = await client.GetAsync("/api/v1/news?market=IN");
+
+        scan.EnsureSuccessStatusCode();
+        ai.EnsureSuccessStatusCode();
+        news.EnsureSuccessStatusCode();
+        Assert.Contains("RELIANCE", await scan.Content.ReadAsStringAsync());
+        Assert.Contains("Simulated", await ai.Content.ReadAsStringAsync());
+        Assert.Contains("TradePilot Simulated Feed", await news.Content.ReadAsStringAsync());
     }
 }

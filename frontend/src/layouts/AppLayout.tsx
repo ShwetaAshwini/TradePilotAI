@@ -5,12 +5,14 @@ import {
   LayoutDashboard, CandlestickChart, ScanLine, Activity, Bot, Calculator,
   NotebookPen, BriefcaseBusiness, FlaskConical, Newspaper, GraduationCap,
   CreditCard, Settings, Search, Bell, Sun,
+  Bookmark,
 } from 'lucide-react'
 
 const navigation = [
   ['Dashboard', '/dashboard', LayoutDashboard],
   ['Market Overview', '/market-overview', CandlestickChart],
   ['Stock Explorer', '/stock-explorer', Search],
+  ['Watchlists', '/watchlists', Bookmark],
   ['Market Scanner', '/scanner', ScanLine],
   ['Technical Analysis', '/technical', Activity],
   ['AI Assistant', '/ai', Bot],

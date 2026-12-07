@@ -5,10 +5,17 @@ import MarketOverviewPage from './pages/MarketOverviewPage'
 import StockExplorerPage from './pages/StockExplorerPage'
 import RiskCalculatorPage from './pages/RiskCalculatorPage'
 import TechnicalAnalysisPage from './pages/TechnicalAnalysisPage'
-import ComingSoonPage from './pages/ComingSoonPage'
 import LoginPage from './pages/LoginPage'
 import TradingJournalPage from './pages/TradingJournalPage'
 import PortfolioPage from './pages/PortfolioPage'
+import WatchlistPage from './pages/WatchlistPage'
+import ScannerPage from './pages/ScannerPage'
+import AiAssistantPage from './pages/AiAssistantPage'
+import StrategyLabPage from './pages/StrategyLabPage'
+import NewsPage from './pages/NewsPage'
+import LearningPage from './pages/LearningPage'
+import SubscriptionPage from './pages/SubscriptionPage'
+import SettingsPage from './pages/SettingsPage'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = localStorage.getItem('tradepilot_access_token')
@@ -27,15 +34,16 @@ export default function App() {
         <Route path="/risk-calculator" element={<RiskCalculatorPage />} />
         <Route path="/risk" element={<Navigate to="/risk-calculator" replace />} />
         <Route path="/technical" element={<TechnicalAnalysisPage />} />
-        <Route path="/scanner" element={<ComingSoonPage title="Market Scanner" />} />
-        <Route path="/ai" element={<ComingSoonPage title="AI Assistant" />} />
+        <Route path="/scanner" element={<ScannerPage />} />
+        <Route path="/ai" element={<AiAssistantPage />} />
+        <Route path="/watchlists" element={<ProtectedRoute><WatchlistPage /></ProtectedRoute>} />
         <Route path="/journal" element={<ProtectedRoute><TradingJournalPage /></ProtectedRoute>} />
         <Route path="/portfolio" element={<ProtectedRoute><PortfolioPage /></ProtectedRoute>} />
-        <Route path="/strategy" element={<ComingSoonPage title="Strategy Lab" />} />
-        <Route path="/news" element={<ComingSoonPage title="Market News" />} />
-        <Route path="/learn" element={<ComingSoonPage title="Learning Center" />} />
-        <Route path="/subscription" element={<ComingSoonPage title="Subscription" />} />
-        <Route path="/settings" element={<ComingSoonPage title="Settings" />} />
+        <Route path="/strategy" element={<StrategyLabPage />} />
+        <Route path="/news" element={<NewsPage />} />
+        <Route path="/learn" element={<LearningPage />} />
+        <Route path="/subscription" element={<SubscriptionPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>

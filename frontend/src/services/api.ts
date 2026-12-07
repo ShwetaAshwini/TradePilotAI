@@ -71,6 +71,11 @@ export type TechnicalAnalysisResult = { symbol:string; exchange:string; timefram
 export type JournalEntry = { id:string; symbol:string; exchangeCode:string; direction:string; entryPrice:number; exitPrice:number|null; quantity:number; stopLoss:number|null; targetPrice:number|null; realizedPnl:number|null; fees:number|null; status:string; setup:string|null; notes:string|null; tradeDateUtc:string; createdAtUtc:string; updatedAtUtc:string|null }
 export type PortfolioTransaction = { id:string; symbol:string; exchangeCode:string; transactionType:string; quantity:number; price:number; fees:number; transactionDateUtc:string; notes:string|null; createdAtUtc:string }
 export type PortfolioHolding = { symbol:string; exchangeCode:string; quantity:number; averageCost:number; investedValue:number; realizedPnl:number; fees:number }
+export type Watchlist = { id:string; name:string; createdAtUtc:string; items:WatchlistItem[] }
+export type WatchlistItem = { id:string; instrumentId:string; symbol:string; name:string; exchangeCode:string; addedAtUtc:string }
+export type ScannerResult = { symbol:string; name:string; exchangeCode:string; lastPrice:number; changePercent:number; volume:number; sector:string; signal:string; dataMode:string }
+export type AiBrief = { reply:string; riskDisclosure:string; dataMode:string; timestampUtc:string }
+export type MarketNews = { id:string; headline:string; summary:string; source:string; category:string; publishedAtUtc:string; dataMode:string }
 
 export async function getMarketOverview(market='IN') {
   const response = await fetch(`${API_BASE_URL}/market/overview?market=${encodeURIComponent(market)}`)
@@ -137,4 +142,39 @@ export async function createPortfolioTransaction(payload:unknown) {
 export async function deletePortfolioTransaction(id:string) {
   const response = await apiFetch(`/portfolio/transactions/${id}`, { method:'DELETE' })
   if (!response.ok) throw new Error('Could not delete transaction')
+}
+
+export async function getWatchlists() {
+  const response = await apiFetch('/watchlists')
+  if (!response.ok) throw new Error(response.status === 401 ? 'Sign in to manage watchlists' : 'Watchlists unavailable')
+  return response.json() as Promise<Watchlist[]>
+}
+
+export async function createWatchlist(name:string) {
+  const response = await apiFetch('/watchlists', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ name }) })
+  if (!response.ok) throw new Error((await response.json()).error ?? 'Could not create watchlist')
+  return response.json() as Promise<Watchlist>
+}
+
+export async function deleteWatchlist(id:string) {
+  const response = await apiFetch(`/watchlists/${id}`, { method:'DELETE' })
+  if (!response.ok) throw new Error('Could not delete watchlist')
+}
+
+export async function scanMarket(payload:unknown) {
+  const response = await apiFetch('/scanner', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) })
+  if (!response.ok) throw new Error('Scanner unavailable')
+  return response.json() as Promise<ScannerResult[]>
+}
+
+export async function getAiBrief(message:string, symbol='') {
+  const response = await apiFetch('/ai/brief', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ message, symbol }) })
+  if (!response.ok) throw new Error('AI brief unavailable')
+  return response.json() as Promise<AiBrief>
+}
+
+export async function getMarketNews(market='IN') {
+  const response = await apiFetch(`/news?market=${encodeURIComponent(market)}`)
+  if (!response.ok) throw new Error('News unavailable')
+  return response.json() as Promise<MarketNews[]>
 }
