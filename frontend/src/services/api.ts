@@ -83,6 +83,8 @@ export async function getApiStatus() {
 }
 
 export type MarketIndex = { name:string; exchange:string; currency:string; value:number; percentageChange:number; marketStatus:string; dataSource:string; dataMode:string; dataTimestampUtc:string }
+export type PriceCandle = { timestampUtc:string; open:number; high:number; low:number; close:number; volume:number }
+export type InstrumentHistory = { symbol:string; exchangeCode:string; timeframe:string; dataSource:string; dataMode:string; candles:PriceCandle[] }
 export type Instrument = { id:string; symbol:string; name:string; exchangeCode:string; instrumentType:string; sector:string|null }
 export type RiskResult = { maximumMonetaryRisk:number; riskPerShare:number; positionQuantity:number; positionValue:number; potentialGrossProfit:number; potentialGrossLoss:number; riskRewardRatio:number; estimatedTransactionCosts:number; estimatedNetProfit:number; estimatedNetLoss:number; accountCurrency:string; direction:string }
 export type IndicatorResult = { name:string; value:number|null; secondaryValue:number|null; timeframe:string; interpretation:string; calculationTimestampUtc:string; sourceTimestampUtc:string|null }
@@ -100,6 +102,13 @@ export async function getMarketOverview(market='IN') {
   const response = await fetch(`${API_BASE_URL}/market/overview?market=${encodeURIComponent(market)}`)
   if (!response.ok) throw new Error('Market overview is unavailable')
   return response.json() as Promise<MarketIndex[]>
+}
+
+export async function getInstrumentHistory(symbol:string, exchange='NSE', timeframe='1W') {
+  const params = new URLSearchParams({ exchange, timeframe })
+  const response = await fetch(`${API_BASE_URL}/instruments/${encodeURIComponent(symbol)}/history?${params}`)
+  if (!response.ok) throw new Error('Market history is unavailable')
+  return response.json() as Promise<InstrumentHistory>
 }
 
 export async function searchInstruments(query='', exchange='') {
