@@ -218,6 +218,6 @@ export async function getAiBrief(message:string, symbol='') {
 
 export async function getMarketNews(market='IN') {
   const response = await apiFetch(`/news?market=${encodeURIComponent(market)}`)
-  if (!response.ok) throw new Error('News unavailable')
+  if (!response.ok) throw new Error(await getErrorMessage(response, 'News unavailable'))
   return response.json() as Promise<MarketNews[]>
 }
