@@ -109,8 +109,21 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IWatchlistService, WatchlistService>();
 builder.Services.AddScoped<ITradingJournalService, TradingJournalService>();
 builder.Services.AddScoped<IPortfolioService, PortfolioService>();
-builder.Services.AddSingleton<IDataProviderStatus, MockMarketDataProviderStatus>();
-builder.Services.AddSingleton<IMockMarketDataService, MockMarketDataService>();
+builder.Services.Configure<AlphaVantageOptions>(builder.Configuration.GetSection(AlphaVantageOptions.SectionName));
+builder.Services.AddSingleton(new HttpClient(new SocketsHttpHandler())
+{
+    Timeout = TimeSpan.FromSeconds(15)
+});
+if (isTesting)
+{
+    builder.Services.AddSingleton<IDataProviderStatus, MockMarketDataProviderStatus>();
+    builder.Services.AddSingleton<IMarketDataService, MockMarketDataService>();
+}
+else
+{
+    builder.Services.AddSingleton<IDataProviderStatus, AlphaVantageProviderStatus>();
+    builder.Services.AddSingleton<IMarketDataService, AlphaVantageMarketDataService>();
+}
 builder.Services.AddScoped<IRiskCalculationService, RiskCalculationService>();
 builder.Services.AddScoped<ITechnicalIndicatorService, TechnicalIndicatorService>();
 builder.Services.AddSingleton<IProductService, MockProductService>();

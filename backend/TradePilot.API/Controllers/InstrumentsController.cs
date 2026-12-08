@@ -10,15 +10,29 @@ namespace TradePilot.API.Controllers;
 [Route("api/v1/instruments")]
 public sealed class InstrumentsController : ControllerBase
 {
-    private readonly IMockMarketDataService _market;
+    private readonly IMarketDataService _market;
 
-    public InstrumentsController(IMockMarketDataService market) => _market = market;
+    public InstrumentsController(IMarketDataService market) => _market = market;
 
     [HttpGet("search")]
-    public ActionResult<IReadOnlyCollection<InstrumentSearchResponse>> Search([FromQuery] string? query, [FromQuery] string? exchange)
-        => Ok(_market.Search(query, exchange));
+    public async Task<ActionResult<IReadOnlyCollection<InstrumentSearchResponse>>> Search(
+        [FromQuery] string? query,
+        [FromQuery] string? exchange,
+        CancellationToken cancellationToken)
+        => Ok(await _market.SearchAsync(query, exchange, cancellationToken));
 
     [HttpGet("{symbol}/history")]
-    public ActionResult<InstrumentHistoryResponse> History(string symbol, [FromQuery] string exchange = "NSE", [FromQuery] string timeframe = "1D")
-        => Ok(_market.GetHistory(symbol, exchange, timeframe));
+    public async Task<ActionResult<InstrumentHistoryResponse>> History(
+        string symbol,
+        [FromQuery] string exchange = "NSE",
+        [FromQuery] string timeframe = "1D",
+        CancellationToken cancellationToken = default)
+        => Ok(await _market.GetHistoryAsync(symbol, exchange, timeframe, cancellationToken));
+
+    [HttpGet("{symbol}/quote")]
+    public async Task<ActionResult<InstrumentQuoteResponse>> Quote(
+        string symbol,
+        [FromQuery] string exchange = "NSE",
+        CancellationToken cancellationToken = default)
+        => Ok(await _market.GetQuoteAsync(symbol, exchange, cancellationToken));
 }

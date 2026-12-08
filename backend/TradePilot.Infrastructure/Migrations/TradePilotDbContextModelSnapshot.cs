@@ -17,10 +17,9 @@ namespace TradePilot.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
+                .HasAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn)
                 .HasAnnotation("ProductVersion", "10.0.3")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
-
-            NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
                 {
@@ -53,9 +52,8 @@ namespace TradePilot.Infrastructure.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("integer")
+                        .HasAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
 
                     b.Property<string>("ClaimType")
                         .HasColumnType("text");
@@ -77,9 +75,8 @@ namespace TradePilot.Infrastructure.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("integer")
+                        .HasAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
 
                     b.Property<string>("ClaimType")
                         .HasColumnType("text");
@@ -273,7 +270,7 @@ namespace TradePilot.Infrastructure.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
-                    b.ToTable("Exchanges");
+                    b.ToTable("Exchanges", (string)null);
 
                     b.HasData(
                         new
@@ -301,6 +298,15 @@ namespace TradePilot.Infrastructure.Migrations
                             CountryCode = "US",
                             CurrencyCode = "USD",
                             Name = "Nasdaq Stock Market",
+                            TimeZoneId = "America/New_York"
+                        },
+                        new
+                        {
+                            Id = new Guid("20000000-0000-0000-0000-000000000004"),
+                            Code = "NYSE",
+                            CountryCode = "US",
+                            CurrencyCode = "USD",
+                            Name = "New York Stock Exchange",
                             TimeZoneId = "America/New_York"
                         });
                 });
@@ -343,7 +349,7 @@ namespace TradePilot.Infrastructure.Migrations
                     b.HasIndex("ExchangeId", "Symbol")
                         .IsUnique();
 
-                    b.ToTable("Instruments");
+                    b.ToTable("Instruments", (string)null);
 
                     b.HasData(
                         new
@@ -385,6 +391,466 @@ namespace TradePilot.Infrastructure.Migrations
                             Name = "Apple Inc.",
                             Sector = "Technology",
                             Symbol = "AAPL"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000005"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Tata Consultancy Services",
+                            Sector = "Information Technology",
+                            Symbol = "TCS"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000006"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "ICICI Bank",
+                            Sector = "Financial Services",
+                            Symbol = "ICICIBANK"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000007"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "State Bank of India",
+                            Sector = "Financial Services",
+                            Symbol = "SBIN"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000008"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Bharti Airtel",
+                            Sector = "Telecommunications",
+                            Symbol = "BHARTIARTL"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000009"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "ITC Limited",
+                            Sector = "Consumer Goods",
+                            Symbol = "ITC"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000010"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Larsen & Toubro",
+                            Sector = "Industrials",
+                            Symbol = "LT"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000011"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Axis Bank",
+                            Sector = "Financial Services",
+                            Symbol = "AXISBANK"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000012"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Bajaj Finance",
+                            Sector = "Financial Services",
+                            Symbol = "BAJFINANCE"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000013"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Maruti Suzuki India",
+                            Sector = "Automotive",
+                            Symbol = "MARUTI"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000014"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Tata Motors",
+                            Sector = "Automotive",
+                            Symbol = "TATAMOTORS"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000015"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Tata Steel",
+                            Sector = "Basic Materials",
+                            Symbol = "TATASTEEL"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000016"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Wipro",
+                            Sector = "Information Technology",
+                            Symbol = "WIPRO"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000017"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Hindustan Unilever",
+                            Sector = "Consumer Goods",
+                            Symbol = "HINDUNILVR"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000018"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Sun Pharmaceutical Industries",
+                            Sector = "Healthcare",
+                            Symbol = "SUNPHARMA"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000019"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Oil and Natural Gas Corporation",
+                            Sector = "Energy",
+                            Symbol = "ONGC"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000020"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "NTPC Limited",
+                            Sector = "Utilities",
+                            Symbol = "NTPC"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000021"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Adani Enterprises",
+                            Sector = "Industrials",
+                            Symbol = "ADANIENT"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000022"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000002"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Reliance Industries",
+                            Sector = "Energy",
+                            Symbol = "RELIANCE"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000023"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000002"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Infosys",
+                            Sector = "Information Technology",
+                            Symbol = "INFY"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000024"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000002"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "HDFC Bank",
+                            Sector = "Financial Services",
+                            Symbol = "HDFCBANK"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000025"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000002"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Tata Consultancy Services",
+                            Sector = "Information Technology",
+                            Symbol = "TCS"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000026"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Microsoft Corporation",
+                            Sector = "Technology",
+                            Symbol = "MSFT"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000027"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "NVIDIA Corporation",
+                            Sector = "Technology",
+                            Symbol = "NVDA"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000028"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Amazon.com, Inc.",
+                            Sector = "Consumer Discretionary",
+                            Symbol = "AMZN"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000029"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Alphabet Inc.",
+                            Sector = "Communication Services",
+                            Symbol = "GOOGL"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000030"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Meta Platforms, Inc.",
+                            Sector = "Communication Services",
+                            Symbol = "META"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000031"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Tesla, Inc.",
+                            Sector = "Automotive",
+                            Symbol = "TSLA"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000032"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Broadcom Inc.",
+                            Sector = "Technology",
+                            Symbol = "AVGO"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000033"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Advanced Micro Devices",
+                            Sector = "Technology",
+                            Symbol = "AMD"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000034"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Netflix, Inc.",
+                            Sector = "Communication Services",
+                            Symbol = "NFLX"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000035"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Intel Corporation",
+                            Sector = "Technology",
+                            Symbol = "INTC"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000036"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Micron Technology, Inc.",
+                            Sector = "Technology",
+                            Symbol = "MU"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000037"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Oracle Corporation",
+                            Sector = "Technology",
+                            Symbol = "ORCL"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000038"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "QUALCOMM Incorporated",
+                            Sector = "Technology",
+                            Symbol = "QCOM"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000039"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Costco Wholesale Corporation",
+                            Sector = "Consumer Staples",
+                            Symbol = "COST"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000040"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Palantir Technologies Inc.",
+                            Sector = "Technology",
+                            Symbol = "PLTR"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000041"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000004"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "JPMorgan Chase & Co.",
+                            Sector = "Financial Services",
+                            Symbol = "JPM"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000042"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000004"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Visa Inc.",
+                            Sector = "Financial Services",
+                            Symbol = "V"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000043"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000004"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Mastercard Incorporated",
+                            Sector = "Financial Services",
+                            Symbol = "MA"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000044"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000004"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Walmart Inc.",
+                            Sector = "Consumer Staples",
+                            Symbol = "WMT"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000045"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000004"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Exxon Mobil Corporation",
+                            Sector = "Energy",
+                            Symbol = "XOM"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000046"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000004"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "The Walt Disney Company",
+                            Sector = "Communication Services",
+                            Symbol = "DIS"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000047"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000004"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "The Coca-Cola Company",
+                            Sector = "Consumer Staples",
+                            Symbol = "KO"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000048"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000004"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "GE Aerospace",
+                            Sector = "Industrials",
+                            Symbol = "GE"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000049"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000004"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Chevron Corporation",
+                            Sector = "Energy",
+                            Symbol = "CVX"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000050"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000004"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "International Business Machines",
+                            Sector = "Technology",
+                            Symbol = "IBM"
                         });
                 });
 
@@ -441,7 +907,7 @@ namespace TradePilot.Infrastructure.Migrations
 
                     b.HasIndex("UserId", "TransactionDateUtc");
 
-                    b.ToTable("PortfolioTransactions");
+                    b.ToTable("PortfolioTransactions", (string)null);
                 });
 
             modelBuilder.Entity("TradePilot.Domain.Entities.RefreshToken", b =>
@@ -477,7 +943,7 @@ namespace TradePilot.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshTokens");
+                    b.ToTable("RefreshTokens", (string)null);
                 });
 
             modelBuilder.Entity("TradePilot.Domain.Entities.TradingJournalEntry", b =>
@@ -561,7 +1027,7 @@ namespace TradePilot.Infrastructure.Migrations
 
                     b.HasIndex("UserId", "TradeDateUtc");
 
-                    b.ToTable("TradingJournalEntries");
+                    b.ToTable("TradingJournalEntries", (string)null);
                 });
 
             modelBuilder.Entity("TradePilot.Domain.Entities.Watchlist", b =>
@@ -588,7 +1054,7 @@ namespace TradePilot.Infrastructure.Migrations
 
                     b.HasIndex("UserId", "Name");
 
-                    b.ToTable("Watchlists");
+                    b.ToTable("Watchlists", (string)null);
                 });
 
             modelBuilder.Entity("TradePilot.Domain.Entities.WatchlistItem", b =>
@@ -613,7 +1079,7 @@ namespace TradePilot.Infrastructure.Migrations
                     b.HasIndex("WatchlistId", "InstrumentId")
                         .IsUnique();
 
-                    b.ToTable("WatchlistItems");
+                    b.ToTable("WatchlistItems", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

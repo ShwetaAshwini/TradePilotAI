@@ -1,38 +1,35 @@
 import { useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, RefreshCw, ScanLine } from 'lucide-react'
-import { scanMarket, type ScannerResult } from '../services/api'
-
-type ScanCriteria = {
-  market: string
-  trend: string
-  minimumChangePercent: number
-}
+import { getInstrumentQuote, type InstrumentQuote } from '../services/api'
+import InstrumentSelector from '../components/InstrumentSelector'
 
 export default function ScannerPage() {
-  const [market, setMarket] = useState('IN')
+  const [exchange, setExchange] = useState('NSE')
+  const [symbol, setSymbol] = useState('RELIANCE')
   const [trend, setTrend] = useState('ALL')
   const [minimum, setMinimum] = useState('0')
-  const [results, setResults] = useState<ScannerResult[]>([])
-  const [lastCriteria, setLastCriteria] = useState<ScanCriteria | null>(null)
+  const [quote, setQuote] = useState<InstrumentQuote | null>(null)
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
   async function runScan() {
     setError('')
     const minimumChangePercent = minimum.trim() === '' ? Number.NaN : Number(minimum)
-
     if (!Number.isFinite(minimumChangePercent) || minimumChangePercent < 0) {
       setError('Enter a non-negative minimum percentage change.')
       return
     }
+    if (!symbol) {
+      setError('Choose a stock symbol.')
+      return
+    }
 
-    const criteria = { market, trend, minimumChangePercent }
     setIsLoading(true)
+    setQuote(null)
     try {
-      setResults(await scanMarket(criteria))
-      setLastCriteria(criteria)
+      setQuote(await getInstrumentQuote(symbol, exchange))
     } catch (ex) {
-      setError(ex instanceof Error ? ex.message : 'Scanner is unavailable.')
+      setError(ex instanceof Error ? ex.message : 'Market quote is unavailable.')
     } finally {
       setIsLoading(false)
     }
@@ -43,39 +40,65 @@ export default function ScannerPage() {
     void runScan()
   }
 
+  const matchesFilters = quote !== null &&
+    Math.abs(quote.changePercent) >= Number(minimum) &&
+    (trend === 'ALL' || (trend === 'BULLISH' ? quote.changePercent > 0 : quote.changePercent < 0))
+  const currency = exchange === 'NASDAQ' || exchange === 'NYSE' ? 'USD' : 'INR'
+  const price = quote && new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
+    style: 'currency',
+    currency,
+    maximumFractionDigits: 2,
+  }).format(quote.price)
+
   return (
     <div className="dashboard">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Simulated momentum and trend screener</p>
+          <p className="eyebrow">On-demand provider quote and threshold check</p>
           <h1>Market Scanner</h1>
         </div>
       </div>
 
-      <div className="notice warning" role="note">
-        <span><strong>SIMULATED DATA</strong> — scanner candidates are examples, not live signals or investment recommendations.</span>
+      <div className="notice" role="note">
+        <span>Checks one selected stock per request; this is not a full-market scan or a trading recommendation. Quote freshness depends on exchange coverage and your Alpha Vantage plan.</span>
       </div>
 
       <div className="tool-grid">
         <form className="panel tool-form" onSubmit={submit}>
           <div className="tool-title">
             <span><ScanLine size={18} /></span>
-            <div><p>Screen setup</p><h2>Find market opportunities</h2></div>
+            <div><p>Quote check</p><h2>Filter a selected stock</h2></div>
           </div>
           <div className="form-grid">
             <label>
-              Market
-              <select value={market} onChange={event => setMarket(event.target.value)}>
-                <option value="IN">India</option>
-                <option value="US">United States</option>
+              Exchange and currency
+              <select value={exchange} onChange={event => {
+                setExchange(event.target.value)
+                setSymbol('')
+                setQuote(null)
+              }} disabled={isLoading}>
+                <option value="NSE">NSE · INR</option><option value="BSE">BSE · INR</option>
+                <option value="NASDAQ">NASDAQ · USD</option><option value="NYSE">NYSE · USD</option>
               </select>
             </label>
             <label>
-              Trend
-              <select value={trend} onChange={event => setTrend(event.target.value)}>
-                <option value="ALL">All trends</option>
-                <option value="BULLISH">Bullish</option>
-                <option value="BEARISH">Bearish</option>
+              Stock symbol
+              <InstrumentSelector
+                exchangeCode={exchange}
+                value={symbol}
+                onChange={nextSymbol => {
+                  setSymbol(nextSymbol)
+                  setQuote(null)
+                }}
+                disabled={isLoading}
+              />
+            </label>
+            <label>
+              Direction
+              <select value={trend} onChange={event => setTrend(event.target.value)} disabled={isLoading}>
+                <option value="ALL">Any movement</option>
+                <option value="BULLISH">Positive</option>
+                <option value="BEARISH">Negative</option>
               </select>
             </label>
             <label>
@@ -87,83 +110,42 @@ export default function ScannerPage() {
                 value={minimum}
                 onChange={event => setMinimum(event.target.value)}
                 required
+                disabled={isLoading}
               />
             </label>
           </div>
           {error && (
             <div className="notice warning" role="alert">
-              <span>
-                {error}
-                {lastCriteria && (results.length > 0
-                  ? ' The last successful results are still shown.'
-                  : ' The last successful scan had no matches.')}
-              </span>
-              <button
-                className="inline-action"
-                type="button"
-                disabled={isLoading}
-                onClick={() => { void runScan() }}
-              >
+              <span>{error}</span>
+              <button className="inline-action" type="button" disabled={isLoading} onClick={() => { void runScan() }}>
                 <RefreshCw size={14} /> Retry
               </button>
             </div>
           )}
-          <button className="primary-button" type="submit" disabled={isLoading}>
-            {isLoading ? 'Scanning…' : 'Run scan'}
+          <button className="primary-button" type="submit" disabled={isLoading || !symbol}>
+            {isLoading ? 'Fetching provider quote…' : 'Fetch quote and check'}
           </button>
         </form>
 
         <article className="panel result-card" aria-live="polite">
           <div className="tool-title">
             <span><ScanLine size={18} /></span>
-            <div>
-              <p>Scan output</p>
-              <h2>{isLoading ? 'Scanning…' : `${results.length} matches`}</h2>
+            <div><p>Latest response</p><h2>{isLoading ? 'Fetching…' : quote ? (matchesFilters ? 'Matches filters' : 'Does not match filters') : 'No quote yet'}</h2></div>
+          </div>
+          {isLoading && <div className="empty-result" role="status">Requesting the selected stock quote…</div>}
+          {!isLoading && !quote && !error && <div className="empty-result" role="status">Select a symbol and fetch its provider quote.</div>}
+          {quote && (
+            <div className="live-quote-result">
+              <p>{quote.symbol} · {quote.exchangeCode}</p>
+              <strong>{price}</strong>
+              <span className={quote.changePercent >= 0 ? 'positive' : 'negative'}>
+                {quote.changePercent >= 0 ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
+                {quote.changePercent > 0 ? '+' : ''}{quote.changePercent.toFixed(2)}%
+              </span>
+              <small>{quote.dataSource} · {quote.dataMode}</small>
+              <small>Latest trading day: {quote.latestTradingDay} · Retrieved {new Date(quote.retrievedAtUtc).toLocaleTimeString()}</small>
             </div>
-          </div>
-          {lastCriteria && (
-            <p className="scan-criteria">
-              Last successful scan: {lastCriteria.market === 'IN' ? 'India' : 'United States'},
-              {' '}{lastCriteria.trend.toLowerCase()} trend, minimum {lastCriteria.minimumChangePercent}% change.
-            </p>
           )}
-          {isLoading && <div className="empty-result" role="status">Scanning the selected market…</div>}
-          {!isLoading && error && results.length === 0 && !lastCriteria && (
-            <div className="empty-result">The scan could not be completed. Check your connection and retry.</div>
-          )}
-          {!isLoading && error && lastCriteria && results.length === 0 && (
-            <div className="empty-result" role="status">The last successful scan had no matches. The latest scan failed.</div>
-          )}
-          {!isLoading && !error && !lastCriteria && (
-            <div className="empty-result" role="status">Run a scan to review simulated candidates.</div>
-          )}
-          {!isLoading && !error && lastCriteria && results.length === 0 && (
-            <div className="empty-result" role="status">No matches for these filters. Try adjusting the criteria.</div>
-          )}
-          <div className="stock-list">
-            {results.map(item => {
-              const positive = item.changePercent >= 0
-              const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 })
-
-              return (
-                <div className="stock-row" key={`${item.exchangeCode}-${item.symbol}`}>
-                  <div className="stock-logo">{item.symbol.slice(0, 2)}</div>
-                  <div>
-                    <strong>{item.name}</strong>
-                    <small>{item.symbol} · {item.exchangeCode} · {item.signal}</small>
-                  </div>
-                  <div>
-                    <strong>{numberFormat.format(item.lastPrice)}</strong>
-                    <span className={positive ? 'positive' : 'negative'}>
-                      {positive ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
-                      {positive ? '+' : ''}{item.changePercent}%
-                    </span>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-          <small>Simulated educational screening only · Not investment advice</small>
         </article>
       </div>
     </div>

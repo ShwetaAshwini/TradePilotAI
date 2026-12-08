@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using TradePilot.Infrastructure.ExternalServices;
 
 namespace TradePilot.API.Middleware;
 
@@ -20,6 +21,10 @@ public sealed class ExceptionHandlingMiddleware
         catch (UnauthorizedAccessException ex)
         {
             await WriteAsync(context, HttpStatusCode.Unauthorized, ex.Message);
+        }
+        catch (MarketDataProviderException ex)
+        {
+            await WriteAsync(context, HttpStatusCode.ServiceUnavailable, ex.Message);
         }
         catch (InvalidOperationException ex)
         {

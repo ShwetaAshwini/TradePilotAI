@@ -16,6 +16,7 @@ namespace TradePilot.Infrastructure.Identity;
 
 public sealed class AuthService : IAuthService
 {
+    private static readonly SemaphoreSlim RoleCreationLock = new(1, 1);
     private readonly UserManager<ApplicationUser> _users;
     private readonly RoleManager<IdentityRole<Guid>> _roles;
     private readonly TradePilotDbContext _db;
@@ -37,6 +38,8 @@ public sealed class AuthService : IAuthService
         if (await _users.FindByEmailAsync(normalizedEmail) is not null)
             throw new InvalidOperationException("An account with this email already exists.");
 
+        await EnsureRoleAsync("FreeUser");
+
         var user = new ApplicationUser
         {
             Id = Guid.NewGuid(),
@@ -50,8 +53,10 @@ public sealed class AuthService : IAuthService
         if (!result.Succeeded)
             throw new InvalidOperationException(string.Join(" ", result.Errors.Select(x => x.Description)));
 
-        await EnsureRoleAsync("FreeUser");
-        await _users.AddToRoleAsync(user, "FreeUser");
+        var roleResult = await _users.AddToRoleAsync(user, "FreeUser");
+        if (!roleResult.Succeeded)
+            throw new InvalidOperationException(string.Join(" ", roleResult.Errors.Select(x => x.Description)));
+
         return await IssueAsync(user, cancellationToken);
     }
 
@@ -164,8 +169,20 @@ public sealed class AuthService : IAuthService
 
     private async Task EnsureRoleAsync(string role)
     {
-        if (!await _roles.RoleExistsAsync(role))
-            await _roles.CreateAsync(new IdentityRole<Guid>(role));
+        await RoleCreationLock.WaitAsync();
+        try
+        {
+            if (await _roles.RoleExistsAsync(role))
+                return;
+
+            var result = await _roles.CreateAsync(new IdentityRole<Guid>(role));
+            if (!result.Succeeded && !await _roles.RoleExistsAsync(role))
+                throw new InvalidOperationException(string.Join(" ", result.Errors.Select(x => x.Description)));
+        }
+        finally
+        {
+            RoleCreationLock.Release();
+        }
     }
 
     private static string Hash(string token)

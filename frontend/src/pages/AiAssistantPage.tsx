@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Bot, RefreshCw, Send } from 'lucide-react'
 import { getAiBrief } from '../services/api'
+import InstrumentSelector from '../components/InstrumentSelector'
 
 export default function AiAssistantPage() {
   const [symbol, setSymbol] = useState('RELIANCE')
+  const [exchange, setExchange] = useState('NSE')
   const [message, setMessage] = useState('Analyze my risk outlook')
   const [reply, setReply] = useState('')
   const [disclosure, setDisclosure] = useState('')
@@ -79,14 +81,31 @@ export default function AiAssistantPage() {
           </div>
         )}
         <form className="ai-form" onSubmit={submit}>
-          <input
-            value={symbol}
-            onChange={event => setSymbol(event.target.value)}
-            aria-label="Symbol"
-            maxLength={30}
-            placeholder="Optional symbol"
-            disabled={isLoading}
-          />
+          <label className="ai-symbol-field">
+            <span className="visually-hidden">Exchange</span>
+            <select
+              aria-label="Exchange"
+              value={exchange}
+              onChange={event => {
+                setExchange(event.target.value)
+                setSymbol('')
+              }}
+              disabled={isLoading}
+            >
+              <option value="NSE">NSE</option>
+              <option value="BSE">BSE</option>
+              <option value="NASDAQ">NASDAQ</option>
+              <option value="NYSE">NYSE</option>
+            </select>
+            <InstrumentSelector
+              exchangeCode={exchange}
+              value={symbol}
+              onChange={setSymbol}
+              disabled={isLoading}
+              required={false}
+              label="Optional symbol"
+            />
+          </label>
           <input
             value={message}
             onChange={event => setMessage(event.target.value)}

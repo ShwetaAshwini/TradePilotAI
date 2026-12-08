@@ -5,11 +5,11 @@ namespace TradePilot.UnitTests;
 public sealed class MockMarketDataTests
 {
     [Fact]
-    public void IndiaOverview_IsClearlySimulated()
+    public async Task IndiaOverview_IsClearlySimulated()
     {
         var service = new MockMarketDataService();
 
-        var result = service.GetOverview("IN");
+        var result = await service.GetOverviewAsync("IN");
 
         Assert.NotEmpty(result);
         Assert.All(result, index =>
@@ -20,11 +20,11 @@ public sealed class MockMarketDataTests
     }
 
     [Fact]
-    public void InstrumentSearch_FiltersBySymbolAndExchange()
+    public async Task InstrumentSearch_FiltersBySymbolAndExchange()
     {
         var service = new MockMarketDataService();
 
-        var result = service.Search("AAPL", "NASDAQ");
+        var result = await service.SearchAsync("AAPL", "NASDAQ");
 
         var instrument = Assert.Single(result);
         Assert.Equal("AAPL", instrument.Symbol);
@@ -32,11 +32,11 @@ public sealed class MockMarketDataTests
     }
 
     [Fact]
-    public void UnsupportedTimeframe_FallsBackToDaily()
+    public async Task UnsupportedTimeframe_FallsBackToDaily()
     {
         var service = new MockMarketDataService();
 
-        var result = service.GetHistory("RELIANCE", "NSE", "unsupported");
+        var result = await service.GetHistoryAsync("RELIANCE", "NSE", "unsupported");
 
         Assert.Equal("1D", result.Timeframe);
         Assert.NotEmpty(result.Candles);

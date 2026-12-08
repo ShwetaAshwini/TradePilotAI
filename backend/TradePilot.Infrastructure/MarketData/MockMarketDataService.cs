@@ -4,50 +4,64 @@ using TradePilot.Infrastructure.Persistence;
 
 namespace TradePilot.Infrastructure.MarketData;
 
-public sealed class MockMarketDataService : IMockMarketDataService
+public sealed class MockMarketDataService : IMarketDataService
 {
-    public IReadOnlyCollection<MarketIndexResponse> GetOverview(string market)
+    public Task<IReadOnlyCollection<MarketIndexResponse>> GetOverviewAsync(string market, CancellationToken cancellationToken = default)
     {
         var now = DateTimeOffset.UtcNow;
         if (market.Equals("US", StringComparison.OrdinalIgnoreCase))
         {
-            return
+            return Task.FromResult<IReadOnlyCollection<MarketIndexResponse>>(
             [
                 new("S&P 500", "NYSE", "USD", 6034.91m, 0.38m, "Closed", "TradePilot Mock Provider", "Simulated", now),
                 new("NASDAQ Composite", "NASDAQ", "USD", 19514.40m, 0.52m, "Closed", "TradePilot Mock Provider", "Simulated", now),
                 new("DOW JONES", "NYSE", "USD", 44772.88m, -0.14m, "Closed", "TradePilot Mock Provider", "Simulated", now),
                 new("NASDAQ 100", "NASDAQ", "USD", 21012.03m, 0.61m, "Closed", "TradePilot Mock Provider", "Simulated", now)
-            ];
+            ]);
         }
 
-        return
+        return Task.FromResult<IReadOnlyCollection<MarketIndexResponse>>(
         [
             new("NIFTY 50", "NSE", "INR", 24460.30m, 0.42m, "Closed", "TradePilot Mock Provider", "Simulated", now),
             new("NIFTY BANK", "NSE", "INR", 52321.15m, -0.12m, "Closed", "TradePilot Mock Provider", "Simulated", now),
             new("SENSEX", "BSE", "INR", 80544.44m, 0.38m, "Closed", "TradePilot Mock Provider", "Simulated", now),
             new("NIFTY IT", "NSE", "INR", 37814.20m, 0.67m, "Closed", "TradePilot Mock Provider", "Simulated", now)
-        ];
+        ]);
     }
 
-    public IReadOnlyCollection<InstrumentSearchResponse> Search(string? query, string? exchange)
+    public Task<IReadOnlyCollection<InstrumentSearchResponse>> SearchAsync(
+        string? query,
+        string? exchange,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult(InstrumentCatalogSeed.Search(query, exchange));
+
+    public Task<InstrumentQuoteResponse> GetQuoteAsync(string symbol, string exchange, CancellationToken cancellationToken = default)
     {
-        var instruments = new InstrumentSearchResponse[]
-        {
-            new(InstrumentCatalogSeed.RelianceId, "RELIANCE", "Reliance Industries", "NSE", "Equity", "Energy"),
-            new(InstrumentCatalogSeed.InfosysId, "INFY", "Infosys", "NSE", "Equity", "Information Technology"),
-            new(InstrumentCatalogSeed.HdfcId, "HDFCBANK", "HDFC Bank", "NSE", "Equity", "Financial Services"),
-            new(InstrumentCatalogSeed.AppleId, "AAPL", "Apple Inc.", "NASDAQ", "Equity", "Information Technology")
-        };
-
-        var result = instruments.AsEnumerable();
-        if (!string.IsNullOrWhiteSpace(exchange))
-            result = result.Where(x => x.ExchangeCode.Equals(exchange, StringComparison.OrdinalIgnoreCase));
-        if (!string.IsNullOrWhiteSpace(query))
-            result = result.Where(x => x.Symbol.Contains(query, StringComparison.OrdinalIgnoreCase) || x.Name.Contains(query, StringComparison.OrdinalIgnoreCase));
-        return result.ToArray();
+        var now = DateTimeOffset.UtcNow;
+        var price = 100m;
+        return Task.FromResult(new InstrumentQuoteResponse(
+            symbol.ToUpperInvariant(),
+            exchange.ToUpperInvariant(),
+            exchange.Equals("NASDAQ", StringComparison.OrdinalIgnoreCase) || exchange.Equals("NYSE", StringComparison.OrdinalIgnoreCase) ? "USD" : "INR",
+            price,
+            price,
+            price + 1,
+            price - 1,
+            price - 0.5m,
+            0.5m,
+            0.5m,
+            100_000,
+            DateOnly.FromDateTime(now.UtcDateTime),
+            now,
+            "TradePilot Mock Provider",
+            "Simulated"));
     }
 
-    public InstrumentHistoryResponse GetHistory(string symbol, string exchange, string timeframe)
+    public Task<InstrumentHistoryResponse> GetHistoryAsync(
+        string symbol,
+        string exchange,
+        string timeframe,
+        CancellationToken cancellationToken = default)
     {
         var normalizedTimeframe = timeframe switch { "1m" or "5m" or "15m" or "30m" or "1h" or "1D" or "1W" or "1M" => timeframe, _ => "1D" };
         var now = DateTimeOffset.UtcNow;
@@ -61,6 +75,7 @@ public sealed class MockMarketDataService : IMockMarketDataService
             new(now.AddDays(-1), 24390m, 24510m, 24310m, 24460m, 14900000),
             new(now, 24460m, 24540m, 24380m, 24520m, 9800000)
         };
-        return new InstrumentHistoryResponse(symbol.ToUpperInvariant(), exchange.ToUpperInvariant(), normalizedTimeframe, "TradePilot Mock Provider", "Simulated", candles);
+        return Task.FromResult(new InstrumentHistoryResponse(
+            symbol.ToUpperInvariant(), exchange.ToUpperInvariant(), normalizedTimeframe, "TradePilot Mock Provider", "Simulated", candles));
     }
 }

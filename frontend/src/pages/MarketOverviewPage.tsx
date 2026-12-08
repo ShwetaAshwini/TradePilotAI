@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowDownRight, ArrowUpRight, Globe2, RefreshCw } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { getMarketOverview } from '../services/api'
 
@@ -18,17 +18,32 @@ export default function MarketOverviewPage() {
     <div className="dashboard">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Provider-backed market context</p>
+          <p className="eyebrow">Provider-sourced equity quotes</p>
           <h1>Market Overview</h1>
         </div>
-        <button
-          type="button"
-          className="select-button"
-          aria-label={`Switch market to ${market === 'IN' ? 'United States' : 'India'}`}
-          onClick={() => setMarket(current => current === 'IN' ? 'US' : 'IN')}
-        >
-          <Globe2 size={14} /> {market === 'IN' ? 'India' : 'United States'}
-        </button>
+        <div className="market-controls">
+          <label>
+            <span className="visually-hidden">Market</span>
+            <select aria-label="Market" value={market} onChange={event => setMarket(event.target.value)}>
+              <option value="IN">India</option>
+              <option value="US">United States</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            className="select-button"
+            disabled={query.isFetching}
+            onClick={() => { void query.refetch() }}
+          >
+            <RefreshCw size={14} /> {query.isFetching ? 'Updating…' : 'Refresh quotes'}
+          </button>
+        </div>
+      </div>
+
+      <div className="notice" role="note">
+        <span>
+          Values are fetched from Alpha Vantage. US quote freshness follows your configured entitlement; India quotes are not represented as real-time. Check each card’s data mode and trading date.
+        </span>
       </div>
 
       {simulated && primaryIndex && (
@@ -73,12 +88,13 @@ export default function MarketOverviewPage() {
 
             return (
               <article className="metric-card" key={index.name}>
-                <div><span>{index.name}</span><small>{index.currency}</small></div>
+                <div><span>{index.name}</span><small>{index.exchange} · {index.currency}</small></div>
                 <strong>{numberFormat.format(index.value)}</strong>
                 <span className={positive ? 'positive' : 'negative'}>
                   {positive ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
                   {positive ? '+' : ''}{index.percentageChange.toFixed(2)}%
                 </span>
+                <small className="quote-freshness">{index.dataMode} · Retrieved {new Date(index.dataTimestampUtc).toLocaleTimeString()}</small>
               </article>
             )
           })}

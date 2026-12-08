@@ -3,6 +3,7 @@ import { RefreshCw, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { searchInstruments } from '../services/api'
+import InstrumentQuoteAction from '../components/InstrumentQuoteAction'
 
 export default function StockExplorerPage() {
   const [searchParams] = useSearchParams()
@@ -41,8 +42,8 @@ function StockExplorerSearch({ initialQuery }: { initialQuery: string }) {
         </div>
       </div>
 
-      <div className="notice" role="status">
-        <span><strong>SIMULATED DATA</strong> — these sample instruments are not live listings.</span>
+      <div className="notice" role="note">
+        <span>The symbol catalogue is curated. Select <strong>Fetch latest quote</strong> on a stock to request provider data; freshness varies by exchange and subscription.</span>
       </div>
 
       <form className="stock-toolbar" onSubmit={submitSearch}>
@@ -62,7 +63,9 @@ function StockExplorerSearch({ initialQuery }: { initialQuery: string }) {
         >
           <option value="">All exchanges</option>
           <option value="NSE">NSE</option>
+          <option value="BSE">BSE</option>
           <option value="NASDAQ">NASDAQ</option>
+          <option value="NYSE">NYSE</option>
         </select>
         <button className="select-button" type="submit">
           <Search size={14} /> Search
@@ -99,16 +102,16 @@ function StockExplorerSearch({ initialQuery }: { initialQuery: string }) {
 
         <div className="stock-list">
           {query.data?.map(item => (
-            <div className="stock-row" key={item.id}>
-              <div className="stock-logo">{item.symbol.slice(0, 2)}</div>
-              <div>
-                <strong>{item.name}</strong>
-                <small>{item.symbol} · {item.exchangeCode}</small>
+            <div className="stock-item" key={item.id}>
+              <div className="stock-row">
+                <div className="stock-logo">{item.symbol.slice(0, 2)}</div>
+                <div>
+                  <strong>{item.name}</strong>
+                  <small>{item.symbol} · {item.exchangeCode}</small>
+                </div>
+                <div><strong>{item.instrumentType}</strong><span>{item.sector ?? '—'}</span></div>
               </div>
-              <div>
-                <strong>{item.instrumentType}</strong>
-                <span className="positive">{item.sector ?? '—'}</span>
-              </div>
+              <InstrumentQuoteAction symbol={item.symbol} exchangeCode={item.exchangeCode} />
             </div>
           ))}
         </div>

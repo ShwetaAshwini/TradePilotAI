@@ -9,6 +9,7 @@ import {
   getWatchlists,
   searchInstruments,
 } from '../services/api'
+import InstrumentQuoteAction from '../components/InstrumentQuoteAction'
 
 export default function WatchlistPage() {
   const [name, setName] = useState('')
@@ -100,8 +101,8 @@ export default function WatchlistPage() {
         </div>
       </div>
 
-      <div className="notice warning" role="note">
-        <span><strong>SIMULATED CATALOG</strong> — sample instruments are not live listings. Your saved watchlists are account-specific.</span>
+      <div className="notice" role="note">
+        <span>Choose from the curated India and US stock catalogue. Fetch a quote on any saved symbol to request current provider data; freshness varies by exchange and subscription.</span>
       </div>
 
       <div className="tool-grid">
@@ -222,19 +223,22 @@ export default function WatchlistPage() {
                   : (
                     <div className="watchlist-items">
                       {list.items.map(item => (
-                        <div className="watchlist-item-row" key={item.id}>
-                          <div>
-                            <strong>{item.symbol}</strong>
-                            <small>{item.name} · {item.exchangeCode}</small>
+                        <div className="watchlist-quote-row" key={item.id}>
+                          <div className="watchlist-item-row">
+                            <div>
+                              <strong>{item.symbol}</strong>
+                              <small>{item.name} · {item.exchangeCode}</small>
+                            </div>
+                            <button
+                              type="button"
+                              aria-label={`Remove ${item.symbol} from ${list.name}`}
+                              disabled={isMutating}
+                              onClick={() => { void removeItem(list.id, item.id) }}
+                            >
+                              <Trash2 size={14} />
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            aria-label={`Remove ${item.symbol} from ${list.name}`}
-                            disabled={isMutating}
-                            onClick={() => { void removeItem(list.id, item.id) }}
-                          >
-                            <Trash2 size={14} />
-                          </button>
+                          <InstrumentQuoteAction symbol={item.symbol} exchangeCode={item.exchangeCode} />
                         </div>
                       ))}
                     </div>

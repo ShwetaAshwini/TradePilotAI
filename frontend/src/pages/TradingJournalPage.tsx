@@ -5,7 +5,10 @@ import {
   createJournalEntry,
   deleteJournalEntry,
   getJournalEntries,
+  getInstrumentQuote,
+  type InstrumentQuote,
 } from '../services/api'
+import InstrumentSelector from '../components/InstrumentSelector'
 
 export default function TradingJournalPage() {
   const queryClient = useQueryClient()
@@ -21,10 +24,33 @@ export default function TradingJournalPage() {
   const [fees, setFees] = useState('')
   const [status, setStatus] = useState<'OPEN' | 'CLOSED' | 'CANCELLED'>('OPEN')
   const [notes, setNotes] = useState('')
+  const [quote, setQuote] = useState<InstrumentQuote | null>(null)
+  const [quoteError, setQuoteError] = useState('')
+  const [isLoadingQuote, setIsLoadingQuote] = useState(false)
   const [createError, setCreateError] = useState('')
   const [listError, setListError] = useState('')
   const [pendingAction, setPendingAction] = useState('')
   const isMutating = Boolean(pendingAction)
+
+  async function fetchQuote() {
+    setQuoteError('')
+    setQuote(null)
+    if (!symbol) {
+      setQuoteError('Choose a stock before fetching its quote.')
+      return
+    }
+
+    setIsLoadingQuote(true)
+    try {
+      const result = await getInstrumentQuote(symbol, exchangeCode)
+      setQuote(result)
+      setEntryPrice(String(result.price))
+    } catch (ex) {
+      setQuoteError(ex instanceof Error ? ex.message : 'Latest quote is unavailable.')
+    } finally {
+      setIsLoadingQuote(false)
+    }
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -58,6 +84,8 @@ export default function TradingJournalPage() {
       setTargetPrice('')
       setFees('')
       setNotes('')
+      setQuote(null)
+      setQuoteError('')
       await queryClient.invalidateQueries({ queryKey: ['journal'] })
     } catch (ex) {
       setCreateError(ex instanceof Error ? ex.message : 'Could not save trade.')
@@ -80,7 +108,7 @@ export default function TradingJournalPage() {
   }
 
   function formatMoney(value: number, exchange: string) {
-    const currency = exchange === 'NASDAQ' ? 'USD' : 'INR'
+    const currency = exchange === 'NASDAQ' || exchange === 'NYSE' ? 'USD' : 'INR'
     return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
       style: 'currency',
       currency,
@@ -106,20 +134,33 @@ export default function TradingJournalPage() {
           <div className="form-grid">
             <label>
               Symbol
-              <input
+              <InstrumentSelector
+                exchangeCode={exchangeCode}
                 value={symbol}
-                onChange={event => setSymbol(event.target.value.toUpperCase())}
-                maxLength={30}
-                required
-                disabled={isMutating}
+                onChange={nextSymbol => {
+                  setSymbol(nextSymbol)
+                  setQuote(null)
+                  setQuoteError('')
+                }}
+                disabled={isMutating || isLoadingQuote}
               />
             </label>
             <label>
-              Exchange
-              <select value={exchangeCode} onChange={event => setExchangeCode(event.target.value)} disabled={isMutating}>
+              Exchange and currency
+              <select
+                value={exchangeCode}
+                onChange={event => {
+                  setExchangeCode(event.target.value)
+                  setSymbol('')
+                  setQuote(null)
+                  setQuoteError('')
+                }}
+                disabled={isMutating || isLoadingQuote}
+              >
                 <option value="NSE">NSE · INR</option>
                 <option value="BSE">BSE · INR</option>
                 <option value="NASDAQ">NASDAQ · USD</option>
+                <option value="NYSE">NYSE · USD</option>
               </select>
             </label>
             <label>
@@ -213,6 +254,23 @@ export default function TradingJournalPage() {
               />
             </label>
           </div>
+          <div className="quote-fetch-row">
+            <button
+              className="select-button"
+              type="button"
+              disabled={!symbol || isMutating || isLoadingQuote}
+              onClick={() => { void fetchQuote() }}
+            >
+              {isLoadingQuote ? 'Fetching latest quote…' : 'Fetch latest quote & fill entry price'}
+            </button>
+            {quote && (
+              <span role="status">
+                {formatMoney(quote.price, quote.exchangeCode)} · {quote.changePercent >= 0 ? '+' : ''}{quote.changePercent.toFixed(2)}%
+                <small>{quote.dataSource} · {quote.dataMode} · Trading day {quote.latestTradingDay}</small>
+              </span>
+            )}
+          </div>
+          {quoteError && <p className="form-error" role="alert">{quoteError}</p>}
           <label className="notes-field">
             Notes
             <textarea value={notes} onChange={event => setNotes(event.target.value)} maxLength={4000} disabled={isMutating} />

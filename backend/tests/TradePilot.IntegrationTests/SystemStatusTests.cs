@@ -80,7 +80,7 @@ public sealed class SystemStatusTests : IClassFixture<TestApiFactory>
             displayName = "Login Test"
         });
 
-        registration.EnsureSuccessStatusCode();
+        Assert.True(registration.IsSuccessStatusCode, await registration.Content.ReadAsStringAsync());
         var registeredUser = await registration.Content.ReadFromJsonAsync<AuthResponse>();
         Assert.NotNull(registeredUser);
         Assert.Equal(email, registeredUser.User.Email);

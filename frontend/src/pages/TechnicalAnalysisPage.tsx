@@ -6,6 +6,7 @@ import {
   type TechnicalAnalysisResult,
   type InstrumentHistory,
 } from '../services/api'
+import InstrumentSelector from '../components/InstrumentSelector'
 
 type AnalysisOutput = {
   result: TechnicalAnalysisResult
@@ -62,8 +63,10 @@ export default function TechnicalAnalysisPage() {
         </div>
       </div>
 
-      <div className="notice warning" role="note">
-        <span><strong>SIMULATED DATA</strong> — indicators use sample price history and are not live trading signals.</span>
+      <div className="notice" role="note">
+        <span>
+          Price history is fetched from Alpha Vantage when you run an analysis. Real-time or delayed US data depends on your configured entitlement; India data freshness depends on exchange coverage. Indicators are educational, not trading signals.
+        </span>
       </div>
 
       <div className="tool-grid">
@@ -75,25 +78,44 @@ export default function TechnicalAnalysisPage() {
           <div className="form-grid">
             <label>
               Symbol
-              <input
+              <InstrumentSelector
+                exchangeCode={exchange}
                 value={symbol}
-                onChange={event => setSymbol(event.target.value.toUpperCase())}
-                maxLength={30}
-                required
+                onChange={nextSymbol => {
+                  setSymbol(nextSymbol)
+                  setAnalysis(null)
+                  setError('')
+                }}
                 disabled={isLoading}
               />
             </label>
             <label>
-              Exchange
-              <select value={exchange} onChange={event => setExchange(event.target.value)} disabled={isLoading}>
+              Exchange and currency
+              <select value={exchange} onChange={event => {
+                setExchange(event.target.value)
+                setSymbol('')
+                setAnalysis(null)
+                setError('')
+                setTimeframe(event.target.value === 'NSE' || event.target.value === 'BSE' ? '1D' : '5m')
+              }} disabled={isLoading}>
                 <option value="NSE">NSE</option>
-                <option value="NASDAQ">NASDAQ</option>
                 <option value="BSE">BSE</option>
+                <option value="NASDAQ">NASDAQ</option>
+                <option value="NYSE">NYSE</option>
               </select>
             </label>
             <label>
               Timeframe
-              <select value={timeframe} onChange={event => setTimeframe(event.target.value)} disabled={isLoading}>
+              <select value={timeframe} onChange={event => {
+                setTimeframe(event.target.value)
+                setAnalysis(null)
+                setError('')
+              }} disabled={isLoading}>
+                <option value="1m">1 minute</option>
+                <option value="5m">5 minutes</option>
+                <option value="15m">15 minutes</option>
+                <option value="30m">30 minutes</option>
+                <option value="1h">1 hour</option>
                 <option value="1D">1 day</option>
                 <option value="1W">1 week</option>
                 <option value="1M">1 month</option>

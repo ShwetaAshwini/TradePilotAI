@@ -22,7 +22,7 @@ public sealed class WatchlistIntegrationTests : IClassFixture<TestApiFactory>
             displayName = "Watchlist Test"
         });
 
-        registration.EnsureSuccessStatusCode();
+        Assert.True(registration.IsSuccessStatusCode, await registration.Content.ReadAsStringAsync());
         var auth = await registration.Content.ReadFromJsonAsync<AuthResponse>();
         Assert.NotNull(auth);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.AccessToken);
