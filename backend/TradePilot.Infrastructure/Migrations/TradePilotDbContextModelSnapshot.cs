@@ -274,6 +274,35 @@ namespace TradePilot.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Exchanges");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("20000000-0000-0000-0000-000000000001"),
+                            Code = "NSE",
+                            CountryCode = "IN",
+                            CurrencyCode = "INR",
+                            Name = "National Stock Exchange of India",
+                            TimeZoneId = "Asia/Kolkata"
+                        },
+                        new
+                        {
+                            Id = new Guid("20000000-0000-0000-0000-000000000002"),
+                            Code = "BSE",
+                            CountryCode = "IN",
+                            CurrencyCode = "INR",
+                            Name = "Bombay Stock Exchange",
+                            TimeZoneId = "Asia/Kolkata"
+                        },
+                        new
+                        {
+                            Id = new Guid("20000000-0000-0000-0000-000000000003"),
+                            Code = "NASDAQ",
+                            CountryCode = "US",
+                            CurrencyCode = "USD",
+                            Name = "Nasdaq Stock Market",
+                            TimeZoneId = "America/New_York"
+                        });
                 });
 
             modelBuilder.Entity("TradePilot.Domain.Entities.Instrument", b =>
@@ -315,6 +344,48 @@ namespace TradePilot.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Instruments");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000001"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Reliance Industries",
+                            Sector = "Energy",
+                            Symbol = "RELIANCE"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000002"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Infosys",
+                            Sector = "Information Technology",
+                            Symbol = "INFY"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000003"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "HDFC Bank",
+                            Sector = "Financial Services",
+                            Symbol = "HDFCBANK"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000004"),
+                            ExchangeId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            InstrumentType = "Equity",
+                            IsActive = true,
+                            Name = "Apple Inc.",
+                            Sector = "Technology",
+                            Symbol = "AAPL"
+                        });
                 });
 
             modelBuilder.Entity("TradePilot.Domain.Entities.PortfolioTransaction", b =>

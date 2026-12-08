@@ -45,6 +45,7 @@ public sealed class TradePilotDbContext : IdentityDbContext<ApplicationUser, Ide
             entity.Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
             entity.Property(x => x.TimeZoneId).HasMaxLength(64).IsRequired();
             entity.HasIndex(x => x.Code).IsUnique();
+            entity.HasData(InstrumentCatalogSeed.Exchanges);
         });
 
         builder.Entity<Instrument>(entity =>
@@ -57,6 +58,7 @@ public sealed class TradePilotDbContext : IdentityDbContext<ApplicationUser, Ide
             entity.HasIndex(x => new { x.ExchangeId, x.Symbol }).IsUnique();
             entity.HasIndex(x => x.Name);
             entity.HasOne(x => x.Exchange).WithMany(x => x.Instruments).HasForeignKey(x => x.ExchangeId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasData(InstrumentCatalogSeed.Instruments);
         });
 
         builder.Entity<Watchlist>(entity =>

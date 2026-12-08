@@ -180,13 +180,28 @@ export async function getWatchlists() {
 
 export async function createWatchlist(name:string) {
   const response = await apiFetch('/watchlists', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ name }) })
-  if (!response.ok) throw new Error((await response.json()).error ?? 'Could not create watchlist')
+  if (!response.ok) throw new Error(await getErrorMessage(response, 'Could not create watchlist'))
   return response.json() as Promise<Watchlist>
 }
 
 export async function deleteWatchlist(id:string) {
   const response = await apiFetch(`/watchlists/${id}`, { method:'DELETE' })
-  if (!response.ok) throw new Error('Could not delete watchlist')
+  if (!response.ok) throw new Error(await getErrorMessage(response, 'Could not delete watchlist'))
+}
+
+export async function addWatchlistItem(watchlistId:string, instrumentId:string) {
+  const response = await apiFetch(`/watchlists/${watchlistId}/items`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ instrumentId }),
+  })
+  if (!response.ok) throw new Error(await getErrorMessage(response, 'Could not add instrument to watchlist'))
+  return response.json() as Promise<WatchlistItem>
+}
+
+export async function deleteWatchlistItem(watchlistId:string, itemId:string) {
+  const response = await apiFetch(`/watchlists/${watchlistId}/items/${itemId}`, { method:'DELETE' })
+  if (!response.ok) throw new Error(await getErrorMessage(response, 'Could not remove instrument from watchlist'))
 }
 
 export async function scanMarket(payload:unknown) {

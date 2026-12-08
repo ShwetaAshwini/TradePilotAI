@@ -55,7 +55,7 @@ npm run build
 Accounts created before persistent storage was configured may have been lost when the in-memory API restarted; those users need to register again after PostgreSQL is connected.
 
 ## Current Status
-The Phase 1 foundation, premium dashboard shell, identity infrastructure, initial database migration and foundation tests are implemented. Docker and SQL Server availability are environment-dependent; mock market data is explicitly labelled as simulated.
+The API persists account and watchlist data in PostgreSQL and applies EF Core migrations at startup. The instrument catalog, market quotes, scanner results and news are simulated sample data; live market integrations are not configured.
 
 ## Run Anywhere with GitHub Codespaces
 

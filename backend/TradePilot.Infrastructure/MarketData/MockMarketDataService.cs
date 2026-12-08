@@ -1,15 +1,11 @@
 using TradePilot.Application.DTOs;
 using TradePilot.Application.Interfaces.MarketData;
+using TradePilot.Infrastructure.Persistence;
 
 namespace TradePilot.Infrastructure.MarketData;
 
 public sealed class MockMarketDataService : IMockMarketDataService
 {
-    private static readonly Guid RelianceId = Guid.Parse("10000000-0000-0000-0000-000000000001");
-    private static readonly Guid InfosysId = Guid.Parse("10000000-0000-0000-0000-000000000002");
-    private static readonly Guid HdfcId = Guid.Parse("10000000-0000-0000-0000-000000000003");
-    private static readonly Guid AppleId = Guid.Parse("10000000-0000-0000-0000-000000000004");
-
     public IReadOnlyCollection<MarketIndexResponse> GetOverview(string market)
     {
         var now = DateTimeOffset.UtcNow;
@@ -37,10 +33,10 @@ public sealed class MockMarketDataService : IMockMarketDataService
     {
         var instruments = new InstrumentSearchResponse[]
         {
-            new(RelianceId, "RELIANCE", "Reliance Industries", "NSE", "Equity", "Energy"),
-            new(InfosysId, "INFY", "Infosys", "NSE", "Equity", "Information Technology"),
-            new(HdfcId, "HDFCBANK", "HDFC Bank", "NSE", "Equity", "Financial Services"),
-            new(AppleId, "AAPL", "Apple Inc.", "NASDAQ", "Equity", "Information Technology")
+            new(InstrumentCatalogSeed.RelianceId, "RELIANCE", "Reliance Industries", "NSE", "Equity", "Energy"),
+            new(InstrumentCatalogSeed.InfosysId, "INFY", "Infosys", "NSE", "Equity", "Information Technology"),
+            new(InstrumentCatalogSeed.HdfcId, "HDFCBANK", "HDFC Bank", "NSE", "Equity", "Financial Services"),
+            new(InstrumentCatalogSeed.AppleId, "AAPL", "Apple Inc.", "NASDAQ", "Equity", "Information Technology")
         };
 
         var result = instruments.AsEnumerable();
