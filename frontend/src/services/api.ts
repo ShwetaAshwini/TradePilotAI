@@ -107,7 +107,7 @@ export async function getMarketOverview(market='IN') {
 export async function getInstrumentHistory(symbol:string, exchange='NSE', timeframe='1W') {
   const params = new URLSearchParams({ exchange, timeframe })
   const response = await fetch(`${API_BASE_URL}/instruments/${encodeURIComponent(symbol)}/history?${params}`)
-  if (!response.ok) throw new Error('Market history is unavailable')
+  if (!response.ok) throw new Error(await getErrorMessage(response, 'Market history is unavailable'))
   return response.json() as Promise<InstrumentHistory>
 }
 
@@ -128,7 +128,7 @@ export async function calculateRisk(payload:unknown) {
 
 export async function calculateTechnicalAnalysis(symbol:string, payload:unknown) {
   const response=await fetch(`${API_BASE_URL}/instruments/${encodeURIComponent(symbol)}/indicators`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
-  if(!response.ok) throw new Error((await response.json()).error ?? 'Technical analysis failed')
+  if(!response.ok) throw new Error(await getErrorMessage(response, 'Technical analysis failed'))
   return response.json() as Promise<TechnicalAnalysisResult>
 }
 
