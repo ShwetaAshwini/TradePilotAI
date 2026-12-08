@@ -1,4 +1,23 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5167/api/v1'
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim()
+const API_BASE_URL = (configuredApiBaseUrl || (import.meta.env.DEV
+  ? 'http://localhost:5167/api/v1'
+  : 'https://tradepilotai-production-8be535bf.up.railway.app/api/v1')).replace(/\/+$/, '')
+
+async function getErrorMessage(response: Response, fallback: string) {
+  const body = await response.text()
+  try {
+    const payload = JSON.parse(body) as {
+      error?: string
+      message?: string
+      title?: string
+      errors?: Record<string, string[]>
+    }
+    const validationErrors = payload.errors ? Object.values(payload.errors).flat().join(' ') : ''
+    return payload.error ?? payload.message ?? (validationErrors || payload.title || fallback)
+  } catch {
+    return body.trim() && !body.trimStart().startsWith('<') ? body : fallback
+  }
+}
 
 function authHeaders() {
   const token = localStorage.getItem('tradepilot_access_token')
@@ -22,7 +41,7 @@ export type AuthResponse = {
 
 export async function login(email:string, password:string) {
   const response = await apiFetch('/auth/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ email, password }) })
-  if (!response.ok) throw new Error((await response.json()).message ?? 'Login failed')
+  if (!response.ok) throw new Error(await getErrorMessage(response, 'Login failed. Please try again.'))
   const result = await response.json() as AuthResponse
   localStorage.setItem('tradepilot_access_token', result.accessToken)
   localStorage.setItem('tradepilot_refresh_token', result.refreshToken)
@@ -32,7 +51,7 @@ export async function login(email:string, password:string) {
 
 export async function register(email:string, password:string, displayName:string) {
   const response = await apiFetch('/auth/register', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ email, password, displayName }) })
-  if (!response.ok) throw new Error((await response.json()).message ?? 'Registration failed')
+  if (!response.ok) throw new Error(await getErrorMessage(response, 'Registration failed. Please try again.'))
   const result = await response.json() as AuthResponse
   localStorage.setItem('tradepilot_access_token', result.accessToken)
   localStorage.setItem('tradepilot_refresh_token', result.refreshToken)
