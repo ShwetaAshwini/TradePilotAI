@@ -122,7 +122,7 @@ export async function searchInstruments(query='', exchange='') {
 
 export async function calculateRisk(payload:unknown) {
   const response=await fetch(`${API_BASE_URL}/risk/calculate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
-  if(!response.ok) throw new Error((await response.json()).error ?? 'Risk calculation failed')
+  if(!response.ok) throw new Error(await getErrorMessage(response, 'Risk calculation failed'))
   return response.json() as Promise<RiskResult>
 }
 
