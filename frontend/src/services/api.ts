@@ -212,7 +212,7 @@ export async function scanMarket(payload:unknown) {
 
 export async function getAiBrief(message:string, symbol='') {
   const response = await apiFetch('/ai/brief', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ message, symbol }) })
-  if (!response.ok) throw new Error('AI brief unavailable')
+  if (!response.ok) throw new Error(await getErrorMessage(response, 'AI brief unavailable'))
   return response.json() as Promise<AiBrief>
 }
 
