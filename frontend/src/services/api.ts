@@ -206,7 +206,7 @@ export async function deleteWatchlistItem(watchlistId:string, itemId:string) {
 
 export async function scanMarket(payload:unknown) {
   const response = await apiFetch('/scanner', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) })
-  if (!response.ok) throw new Error('Scanner unavailable')
+  if (!response.ok) throw new Error(await getErrorMessage(response, 'Scanner unavailable'))
   return response.json() as Promise<ScannerResult[]>
 }
 
