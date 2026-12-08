@@ -22,6 +22,7 @@ public sealed record AiBriefRequest
 {
     public required string Message { get; init; }
     public string Symbol { get; init; } = "";
+    public string Exchange { get; init; } = "";
 }
 
 public sealed record AiBriefResponse(
