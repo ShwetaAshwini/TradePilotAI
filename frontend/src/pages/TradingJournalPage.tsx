@@ -1,74 +1,279 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { NotebookPen, Trash2 } from 'lucide-react'
-import { createJournalEntry, deleteJournalEntry, getJournalEntries } from '../services/api'
+import { NotebookPen, RefreshCw, Trash2 } from 'lucide-react'
+import {
+  createJournalEntry,
+  deleteJournalEntry,
+  getJournalEntries,
+} from '../services/api'
 
 export default function TradingJournalPage() {
   const queryClient = useQueryClient()
-  const query = useQuery({ queryKey:['journal'], queryFn:getJournalEntries, retry:false })
+  const query = useQuery({ queryKey: ['journal'], queryFn: getJournalEntries, retry: false })
   const [symbol, setSymbol] = useState('')
-  const [direction, setDirection] = useState('LONG')
-  const [entryPrice, setEntryPrice] = useState(0)
-  const [quantity, setQuantity] = useState(0)
-  const [exitPrice, setExitPrice] = useState<number | ''>('')
-  const [status, setStatus] = useState('OPEN')
+  const [exchangeCode, setExchangeCode] = useState('NSE')
+  const [direction, setDirection] = useState<'LONG' | 'SHORT'>('LONG')
+  const [entryPrice, setEntryPrice] = useState('')
+  const [quantity, setQuantity] = useState('')
+  const [exitPrice, setExitPrice] = useState('')
+  const [stopLoss, setStopLoss] = useState('')
+  const [targetPrice, setTargetPrice] = useState('')
+  const [fees, setFees] = useState('')
+  const [status, setStatus] = useState<'OPEN' | 'CLOSED' | 'CANCELLED'>('OPEN')
   const [notes, setNotes] = useState('')
-  const [error, setError] = useState('')
+  const [createError, setCreateError] = useState('')
+  const [listError, setListError] = useState('')
+  const [pendingAction, setPendingAction] = useState('')
+  const isMutating = Boolean(pendingAction)
 
-  async function submit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setError('')
+    setCreateError('')
+    const normalizedSymbol = symbol.trim().toUpperCase()
+    if (!normalizedSymbol) {
+      setCreateError('Enter an instrument symbol.')
+      return
+    }
+
+    setPendingAction('create')
     try {
       await createJournalEntry({
-        symbol, exchangeCode:'NSE', direction, entryPrice, quantity,
-        exitPrice: exitPrice === '' ? null : exitPrice,
-        status, notes: notes || null,
+        symbol: normalizedSymbol,
+        exchangeCode,
+        direction,
+        entryPrice: Number(entryPrice),
+        quantity: Number(quantity),
+        exitPrice: status === 'CLOSED' ? Number(exitPrice) : null,
+        stopLoss: stopLoss === '' ? null : Number(stopLoss),
+        targetPrice: targetPrice === '' ? null : Number(targetPrice),
+        fees: fees === '' ? null : Number(fees),
+        status,
+        notes: notes.trim() || null,
       })
       setSymbol('')
-      setEntryPrice(0)
-      setQuantity(0)
+      setEntryPrice('')
+      setQuantity('')
       setExitPrice('')
+      setStopLoss('')
+      setTargetPrice('')
+      setFees('')
       setNotes('')
-      await queryClient.invalidateQueries({ queryKey:['journal'] })
+      await queryClient.invalidateQueries({ queryKey: ['journal'] })
     } catch (ex) {
-      setError(ex instanceof Error ? ex.message : 'Could not save trade')
+      setCreateError(ex instanceof Error ? ex.message : 'Could not save trade.')
+    } finally {
+      setPendingAction('')
     }
   }
 
-  async function remove(id:string) {
-    await deleteJournalEntry(id)
-    await queryClient.invalidateQueries({ queryKey:['journal'] })
+  async function remove(id: string) {
+    setListError('')
+    setPendingAction(`delete:${id}`)
+    try {
+      await deleteJournalEntry(id)
+      await queryClient.invalidateQueries({ queryKey: ['journal'] })
+    } catch (ex) {
+      setListError(ex instanceof Error ? ex.message : 'Could not delete trade.')
+    } finally {
+      setPendingAction('')
+    }
+  }
+
+  function formatMoney(value: number, exchange: string) {
+    const currency = exchange === 'NASDAQ' ? 'USD' : 'INR'
+    return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 2,
+    }).format(value)
   }
 
   return (
     <div className="dashboard">
-      <div className="page-heading"><div><p className="eyebrow">Performance records</p><h1>Trading Journal</h1></div></div>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Performance records</p>
+          <h1>Trading Journal</h1>
+        </div>
+      </div>
+
       <div className="tool-grid">
         <form className="panel tool-form" onSubmit={submit}>
-          <div className="tool-title"><span><NotebookPen size={18} /></span><div><p>New trade</p><h2>Record a journal entry</h2></div></div>
-          <div className="form-grid">
-            <label>Symbol<input value={symbol} onChange={event => setSymbol(event.target.value.toUpperCase())} required /></label>
-            <label>Direction<select value={direction} onChange={event => setDirection(event.target.value)}><option>LONG</option><option>SHORT</option></select></label>
-            <label>Entry price<input type="number" min="0.01" step="0.01" value={entryPrice} onChange={event => setEntryPrice(Number(event.target.value))} required /></label>
-            <label>Quantity<input type="number" min="0.000001" step="0.000001" value={quantity} onChange={event => setQuantity(Number(event.target.value))} required /></label>
-            <label>Exit price<input type="number" min="0.01" step="0.01" value={exitPrice} onChange={event => setExitPrice(event.target.value === '' ? '' : Number(event.target.value))} /></label>
-            <label>Status<select value={status} onChange={event => setStatus(event.target.value)}><option>OPEN</option><option>CLOSED</option><option>CANCELLED</option></select></label>
+          <div className="tool-title">
+            <span><NotebookPen size={18} /></span>
+            <div><p>New trade</p><h2>Record a journal entry</h2></div>
           </div>
-          <label className="notes-field">Notes<textarea value={notes} onChange={event => setNotes(event.target.value)} /></label>
-          {error && <p className="form-error">{error}</p>}
-          <button className="primary-button" type="submit">Save trade</button>
+          <div className="form-grid">
+            <label>
+              Symbol
+              <input
+                value={symbol}
+                onChange={event => setSymbol(event.target.value.toUpperCase())}
+                maxLength={30}
+                required
+                disabled={isMutating}
+              />
+            </label>
+            <label>
+              Exchange
+              <select value={exchangeCode} onChange={event => setExchangeCode(event.target.value)} disabled={isMutating}>
+                <option value="NSE">NSE · INR</option>
+                <option value="BSE">BSE · INR</option>
+                <option value="NASDAQ">NASDAQ · USD</option>
+              </select>
+            </label>
+            <label>
+              Direction
+              <select value={direction} onChange={event => setDirection(event.target.value === 'SHORT' ? 'SHORT' : 'LONG')} disabled={isMutating}>
+                <option value="LONG">Long</option>
+                <option value="SHORT">Short</option>
+              </select>
+            </label>
+            <label>
+              Status
+              <select
+                value={status}
+                onChange={event => setStatus(
+                  event.target.value === 'CLOSED' ? 'CLOSED' : event.target.value === 'CANCELLED' ? 'CANCELLED' : 'OPEN',
+                )}
+                disabled={isMutating}
+              >
+                <option value="OPEN">Open</option>
+                <option value="CLOSED">Closed</option>
+                <option value="CANCELLED">Cancelled</option>
+              </select>
+            </label>
+            <label>
+              Entry price
+              <input
+                type="number"
+                min="0.000001"
+                step="0.000001"
+                value={entryPrice}
+                onChange={event => setEntryPrice(event.target.value)}
+                required
+                disabled={isMutating}
+              />
+            </label>
+            <label>
+              Quantity
+              <input
+                type="number"
+                min="0.000001"
+                step="0.000001"
+                value={quantity}
+                onChange={event => setQuantity(event.target.value)}
+                required
+                disabled={isMutating}
+              />
+            </label>
+            <label>
+              Exit price {status === 'CLOSED' && <span>(required for closed trades)</span>}
+              <input
+                type="number"
+                min="0.000001"
+                step="0.000001"
+                value={exitPrice}
+                onChange={event => setExitPrice(event.target.value)}
+                required={status === 'CLOSED'}
+                disabled={isMutating || status !== 'CLOSED'}
+              />
+            </label>
+            <label>
+              Stop-loss price
+              <input
+                type="number"
+                min="0.000001"
+                step="0.000001"
+                value={stopLoss}
+                onChange={event => setStopLoss(event.target.value)}
+                disabled={isMutating}
+              />
+            </label>
+            <label>
+              Target price
+              <input
+                type="number"
+                min="0.000001"
+                step="0.000001"
+                value={targetPrice}
+                onChange={event => setTargetPrice(event.target.value)}
+                disabled={isMutating}
+              />
+            </label>
+            <label>
+              Fees
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={fees}
+                onChange={event => setFees(event.target.value)}
+                disabled={isMutating}
+              />
+            </label>
+          </div>
+          <label className="notes-field">
+            Notes
+            <textarea value={notes} onChange={event => setNotes(event.target.value)} maxLength={4000} disabled={isMutating} />
+          </label>
+          {createError && <p className="form-error" role="alert">{createError}</p>}
+          <button className="primary-button" type="submit" disabled={isMutating}>
+            {pendingAction === 'create' ? 'Saving trade…' : 'Save trade'}
+          </button>
         </form>
+
         <article className="panel result-card">
-          <div className="tool-title"><span><NotebookPen size={18} /></span><div><p>Recent entries</p><h2>{query.data?.length ?? 0} trades</h2></div></div>
-          {query.isError && <div className="empty-result">{query.error instanceof Error ? query.error.message : 'Journal unavailable'}{!localStorage.getItem('tradepilot_access_token') && <><br /><a href="/login">Sign in</a></>}</div>}
-          {query.data?.length === 0 && <div className="empty-result">No trades recorded yet.</div>}
-          <div className="journal-list">{query.data?.map(entry => (
-            <div className="journal-row" key={entry.id}>
-              <div><strong>{entry.symbol}</strong><small>{entry.direction} · {entry.status}</small></div>
-              <div><strong>{entry.realizedPnl == null ? '—' : `₹${entry.realizedPnl.toLocaleString()}`}</strong><small>{new Date(entry.tradeDateUtc).toLocaleDateString()}</small></div>
-              <button type="button" aria-label={`Delete ${entry.symbol}`} onClick={() => remove(entry.id)}><Trash2 size={15} /></button>
+          <div className="tool-title">
+            <span><NotebookPen size={18} /></span>
+            <div>
+              <p>Recent entries</p>
+              <h2>{query.isPending ? 'Loading trades…' : `${query.data?.length ?? 0} trades`}</h2>
             </div>
-          ))}</div>
+          </div>
+          {listError && <p className="form-error" role="alert">{listError}</p>}
+          {query.isPending && <div className="empty-result" role="status">Loading your journal…</div>}
+          {query.isError && (
+            <div className="notice warning" role="alert">
+              <span>{query.error instanceof Error ? query.error.message : 'Journal entries are unavailable.'}</span>
+              <button
+                className="inline-action"
+                type="button"
+                disabled={query.isFetching}
+                onClick={() => { void query.refetch() }}
+              >
+                <RefreshCw size={14} /> Retry
+              </button>
+            </div>
+          )}
+          {!query.isPending && !query.isError && query.data?.length === 0 && (
+            <div className="empty-result" role="status">No trades recorded yet.</div>
+          )}
+          <div className="journal-list">
+            {query.data?.map(entry => (
+              <div className="journal-row" key={entry.id}>
+                <div>
+                  <strong>{entry.symbol}</strong>
+                  <small>{entry.direction} · {entry.status} · {entry.exchangeCode}</small>
+                  <small>{entry.quantity} shares at {formatMoney(entry.entryPrice, entry.exchangeCode)}</small>
+                </div>
+                <div>
+                  <strong className={entry.realizedPnl === null ? '' : entry.realizedPnl >= 0 ? 'positive' : 'negative'}>
+                    {entry.realizedPnl === null ? '—' : formatMoney(entry.realizedPnl, entry.exchangeCode)}
+                  </strong>
+                  <small>{new Date(entry.tradeDateUtc).toLocaleDateString()}</small>
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Delete ${entry.symbol}`}
+                  disabled={isMutating}
+                  onClick={() => { void remove(entry.id) }}
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ))}
+          </div>
         </article>
       </div>
     </div>

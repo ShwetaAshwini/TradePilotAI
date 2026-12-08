@@ -90,6 +90,7 @@ export type RiskResult = { maximumMonetaryRisk:number; riskPerShare:number; posi
 export type IndicatorResult = { name:string; value:number|null; secondaryValue:number|null; timeframe:string; interpretation:string; calculationTimestampUtc:string; sourceTimestampUtc:string|null }
 export type TechnicalAnalysisResult = { symbol:string; exchange:string; timeframe:string; dataSource:string; dataMode:string; calculationTimestampUtc:string; indicators:IndicatorResult[] }
 export type JournalEntry = { id:string; symbol:string; exchangeCode:string; direction:string; entryPrice:number; exitPrice:number|null; quantity:number; stopLoss:number|null; targetPrice:number|null; realizedPnl:number|null; fees:number|null; status:string; setup:string|null; notes:string|null; tradeDateUtc:string; createdAtUtc:string; updatedAtUtc:string|null }
+export type CreateJournalEntryRequest = { symbol:string; exchangeCode:string; direction:'LONG'|'SHORT'; entryPrice:number; exitPrice:number|null; quantity:number; stopLoss:number|null; targetPrice:number|null; fees:number|null; status:'OPEN'|'CLOSED'|'CANCELLED'; notes:string|null }
 export type PortfolioTransaction = { id:string; symbol:string; exchangeCode:string; transactionType:string; quantity:number; price:number; fees:number; transactionDateUtc:string; notes:string|null; createdAtUtc:string }
 export type PortfolioHolding = { symbol:string; exchangeCode:string; quantity:number; averageCost:number; investedValue:number; realizedPnl:number; fees:number }
 export type Watchlist = { id:string; name:string; createdAtUtc:string; items:WatchlistItem[] }
@@ -134,19 +135,21 @@ export async function calculateTechnicalAnalysis(symbol:string, payload:unknown)
 
 export async function getJournalEntries() {
   const response = await apiFetch('/journal')
-  if (!response.ok) throw new Error(response.status === 401 ? 'Sign in to use the trading journal' : 'Trading journal is unavailable')
+  if (!response.ok) throw new Error(response.status === 401
+    ? 'Sign in to use the trading journal'
+    : await getErrorMessage(response, 'Trading journal is unavailable'))
   return response.json() as Promise<JournalEntry[]>
 }
 
-export async function createJournalEntry(payload:unknown) {
+export async function createJournalEntry(payload:CreateJournalEntryRequest) {
   const response = await apiFetch('/journal', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) })
-  if (!response.ok) throw new Error((await response.json()).error ?? 'Could not save trade')
+  if (!response.ok) throw new Error(await getErrorMessage(response, 'Could not save trade'))
   return response.json() as Promise<JournalEntry>
 }
 
 export async function deleteJournalEntry(id:string) {
   const response = await apiFetch(`/journal/${id}`, { method:'DELETE' })
-  if (!response.ok) throw new Error('Could not delete trade')
+  if (!response.ok) throw new Error(await getErrorMessage(response, 'Could not delete trade'))
 }
 
 export async function getPortfolioHoldings() {
