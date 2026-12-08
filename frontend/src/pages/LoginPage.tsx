@@ -66,6 +66,11 @@ export default function LoginPage() {
           </>
         )}
         {error && <p className="form-error" role="alert">{error}</p>}
+        {mode === 'login' && error === 'Invalid email or password.' && (
+          <p className="password-hint">
+            Check your email and password. Accounts created while production used temporary storage may need to be registered again.
+          </p>
+        )}
         <button className="primary-button" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Please wait...' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
         <button className="text-button auth-switch" type="button" onClick={switchMode} disabled={isSubmitting}>
           {mode === 'login' ? 'New to TradePilot? Create an account' : 'Already registered? Sign in'}

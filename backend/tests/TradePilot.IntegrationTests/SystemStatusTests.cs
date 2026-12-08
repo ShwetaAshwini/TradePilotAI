@@ -1,13 +1,14 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using System.Net.Http.Json;
+using TradePilot.Application.DTOs;
 
 namespace TradePilot.IntegrationTests;
 
-public sealed class SystemStatusTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class SystemStatusTests : IClassFixture<TestApiFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly TestApiFactory _factory;
 
-    public SystemStatusTests(WebApplicationFactory<Program> factory) => _factory = factory;
+    public SystemStatusTests(TestApiFactory factory) => _factory = factory;
 
     [Fact]
     public async Task SystemStatus_ReturnsSimulatedProvider()
@@ -63,5 +64,43 @@ public sealed class SystemStatusTests : IClassFixture<WebApplicationFactory<Prog
         Assert.Contains("RELIANCE", await scan.Content.ReadAsStringAsync());
         Assert.Contains("Simulated", await ai.Content.ReadAsStringAsync());
         Assert.Contains("TradePilot Simulated Feed", await news.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task RegisteredUser_CanLogInWithEmailInDifferentCase()
+    {
+        using var client = _factory.CreateClient();
+        var email = $"login-{Guid.NewGuid():N}@example.com";
+        const string password = "TradePilot!234";
+
+        var registration = await client.PostAsJsonAsync("/api/v1/auth/register", new
+        {
+            email,
+            password,
+            displayName = "Login Test"
+        });
+
+        registration.EnsureSuccessStatusCode();
+        var registeredUser = await registration.Content.ReadFromJsonAsync<AuthResponse>();
+        Assert.NotNull(registeredUser);
+        Assert.Equal(email, registeredUser.User.Email);
+
+        var login = await client.PostAsJsonAsync("/api/v1/auth/login", new
+        {
+            email = email.ToUpperInvariant(),
+            password
+        });
+
+        login.EnsureSuccessStatusCode();
+        var loggedInUser = await login.Content.ReadFromJsonAsync<AuthResponse>();
+        Assert.NotNull(loggedInUser);
+        Assert.Equal(registeredUser.User.Id, loggedInUser.User.Id);
+
+        var wrongPassword = await client.PostAsJsonAsync("/api/v1/auth/login", new
+        {
+            email,
+            password = "WrongPassword!234"
+        });
+        Assert.Equal(System.Net.HttpStatusCode.Unauthorized, wrongPassword.StatusCode);
     }
 }

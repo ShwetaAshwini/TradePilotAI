@@ -45,13 +45,14 @@ npm run build
 2. Push `main` to the configured origin.
 3. In GitHub, open **Settings → Pages** and select **GitHub Actions** as the source.
 4. In Railway, create a service from this GitHub repository. Railway will use the root `Dockerfile` and `railway.json`.
-5. Configure the Railway API environment variables:
-   - `ConnectionStrings__DefaultConnection`
+5. Add a persistent PostgreSQL database service in Railway and link its `DATABASE_URL` to the API service. The API accepts a Railway PostgreSQL URL and applies EF Core migrations at startup. Production startup fails if no persistent database is configured; it will not silently store accounts in memory.
    - `Jwt__Secret`
    - `Cors__AllowedOrigins=https://shwetaashwini.github.io`
    - optionally `Jwt__Issuer` and `Jwt__Audience`
 6. Add the Railway API base URL to the GitHub repository variable `VITE_API_BASE_URL`, including `/api/v1`, for example `https://your-api.up.railway.app/api/v1`.
 7. Run the `Deploy TradePilot frontend` workflow.
+
+Accounts created before persistent storage was configured may have been lost when the in-memory API restarted; those users need to register again after PostgreSQL is connected.
 
 ## Current Status
 The Phase 1 foundation, premium dashboard shell, identity infrastructure, initial database migration and foundation tests are implemented. Docker and SQL Server availability are environment-dependent; mock market data is explicitly labelled as simulated.
