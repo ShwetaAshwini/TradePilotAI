@@ -79,7 +79,10 @@ export default function DashboardPage() {
       )}
       {market.isError && (
         <div className="notice warning" role="alert">
-          <span><strong>Market data unavailable.</strong> No sample prices are shown. Check your connection and try again.</span>
+          <span>
+            <strong>Market data unavailable.</strong> No sample prices are shown.{' '}
+            {market.error instanceof Error ? market.error.message : 'Check your connection and try again.'}
+          </span>
           <button className="inline-action" type="button" onClick={() => {
             void market.refetch()
             if (benchmark) void history.refetch()
@@ -115,7 +118,13 @@ export default function DashboardPage() {
             <Link className="text-button" to="/market-overview">All quotes</Link>
           </div>
           {market.isPending && <DashboardMessage>Loading provider quotes…</DashboardMessage>}
-          {(market.isError || history.isError) && <DashboardMessage>Price history is unavailable.</DashboardMessage>}
+          {(market.isError || history.isError) && (
+            <DashboardMessage>
+              {history.isError && !market.isError && history.error instanceof Error
+                ? history.error.message
+                : 'Price history is unavailable.'}
+            </DashboardMessage>
+          )}
           {benchmark && history.isLoading && <DashboardMessage>Loading provider price history…</DashboardMessage>}
           {!market.isPending && !market.isError && !benchmark && <DashboardMessage>No price history is available.</DashboardMessage>}
           {history.data?.candles.length === 0 && <DashboardMessage>No price history is available.</DashboardMessage>}

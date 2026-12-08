@@ -60,7 +60,9 @@ export default function MarketOverviewPage() {
             <strong>Market data unavailable.</strong>{' '}
             {indices.length > 0
               ? 'Showing the last loaded values.'
-              : 'Please check your connection and try again.'}
+              : query.error instanceof Error
+                ? query.error.message
+                : 'Please check your connection and try again.'}
           </span>
           <button
             className="inline-action"
