@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import AppLayout from './layouts/AppLayout'
 import DashboardPage from './pages/DashboardPage'
 import MarketOverviewPage from './pages/MarketOverviewPage'
@@ -45,7 +45,19 @@ export default function App() {
         <Route path="/subscription" element={<SubscriptionPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
+  )
+}
+
+function NotFoundPage() {
+  return (
+    <main className="auth-page">
+      <section className="panel auth-card">
+        <p className="eyebrow">404 - Page not found</p>
+        <h1>This page does not exist.</h1>
+        <Link className="primary-link" to="/dashboard">Return to dashboard</Link>
+      </section>
+    </main>
   )
 }

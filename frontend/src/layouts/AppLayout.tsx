@@ -1,10 +1,11 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { getStoredUser, logout } from '../services/api'
 import {
   LayoutDashboard, CandlestickChart, ScanLine, Activity, Bot, Calculator,
   NotebookPen, BriefcaseBusiness, FlaskConical, Newspaper, GraduationCap,
-  CreditCard, Settings, Search, Bell, Sun,
+  CreditCard, Settings, Search,
   Bookmark,
 } from 'lucide-react'
 
@@ -28,10 +29,23 @@ const navigation = [
 
 export default function AppLayout() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark')
+  const searchInput = useRef<HTMLInputElement>(null)
   const user = getStoredUser()
   const initials = (user?.displayName || user?.email || 'Guest').slice(0, 2).toUpperCase()
+
+  useEffect(() => {
+    function handleSearchShortcut(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        searchInput.current?.focus()
+      }
+    }
+
+    window.addEventListener('keydown', handleSearchShortcut)
+    return () => window.removeEventListener('keydown', handleSearchShortcut)
+  }, [])
 
   function submitSearch(event: React.FormEvent) {
     event.preventDefault()
@@ -39,10 +53,10 @@ export default function AppLayout() {
     if (symbol) navigate(`/stock-explorer?query=${encodeURIComponent(symbol)}`)
   }
 
-  function toggleTheme() {
-    const next = theme === 'dark' ? 'light' : 'dark'
-    setTheme(next)
-    document.documentElement.dataset.theme = next
+  function signOut() {
+    logout()
+    queryClient.clear()
+    navigate('/login', { replace: true })
   }
 
   return (
@@ -51,21 +65,24 @@ export default function AppLayout() {
         <div className="brand"><span className="brand-mark">TP</span><div><strong>TradePilot</strong><span>AI</span></div></div>
         <nav aria-label="Primary navigation">
           {navigation.map(([label, path, Icon]) => (
-            <NavLink key={path} to={path} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+            <NavLink key={path} to={path} aria-label={label} title={label} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
               <Icon size={18} /><span>{label}</span>
             </NavLink>
           ))}
         </nav>
-        <div className="plan-card"><span>Free plan</span><strong>Usage 12%</strong><div><i /></div></div>
       </aside>
       <div className="workspace">
         <header className="topbar">
           <form className="global-search" onSubmit={submitSearch}>
             <Search size={17} />
-            <input value={search} onChange={event => setSearch(event.target.value)} aria-label="Search stocks" placeholder="Search symbol or company" />
-            <kbd>⌘ K</kbd>
+            <input ref={searchInput} value={search} onChange={event => setSearch(event.target.value)} aria-label="Search stocks" placeholder="Search symbol or company" />
+            <kbd>Ctrl/Cmd + K</kbd>
           </form>
-          <div className="top-actions"><button type="button" aria-label="Toggle theme" onClick={toggleTheme}><Sun size={18} /></button><button type="button" aria-label="Notifications" onClick={() => navigate('/settings')}><Bell size={18} /><i /></button>{user ? <button type="button" className="avatar avatar-button" title="Sign out" onClick={() => { logout(); navigate('/login') }}>{initials}</button> : <button type="button" className="avatar avatar-button" title="Sign in" onClick={() => navigate('/login')}>IN</button>}</div>
+          <div className="top-actions">
+            {user
+              ? <button type="button" className="avatar avatar-button" aria-label={`Sign out ${user.displayName || user.email}`} title="Sign out" onClick={signOut}>{initials}</button>
+              : <button type="button" className="avatar avatar-button" aria-label="Sign in" title="Sign in" onClick={() => navigate('/login')}>IN</button>}
+          </div>
         </header>
         <main><Outlet /></main>
       </div>
